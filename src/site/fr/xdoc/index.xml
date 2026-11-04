@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<document>
+    <properties>
+        <title>Module Workflow Action Scheduler</title>
+    </properties>
+    <head>
+        <meta name="keywords" content="workflow,action automatique,prérequis,planification,délai,date,relance,fournisseur,signet"/>
+    </head>
+    <body>
+        <section name="Module Workflow Action Scheduler">
+            <subsection name="Introduction">
+                <p>Ce module ajoute aux actions automatiques du workflow Lutece un prérequis d'<strong>exécution planifiée</strong>. L'action est retenue jusqu'à une date calculée pour chaque ressource, puis exécutée une fois par le démon des actions automatiques du plugin workflow.</p>
+                <p>La date d'exécution peut être calculée à partir :</p>
+                <ul>
+                    <li>de l'arrivée de la ressource dans l'état : un délai en jours, heures et minutes (<code>DELAY</code>), ou un nombre de jours à une heure donnée de la journée (<code>DELAY_AT_TIME</code>) ;</li>
+                    <li>d'une date absolue, identique pour toutes les ressources (<code>FIXED_DATE</code>) ;</li>
+                    <li>d'une date portée par la ressource elle-même, lue au travers des signets d'un fournisseur (provider) du workflow, un nombre de jours avant ou après celle-ci (<code>PROVIDER_DATE</code>), éventuellement à une heure donnée de la journée (<code>PROVIDER_DATE_AT_TIME</code>).</li>
+                </ul>
+                <p>La date d'exécution d'une ressource est calculée une seule fois, à la première évaluation du prérequis, puis enregistrée : les évaluations suivantes se limitent à une lecture en cache et à une comparaison. Une fois sa date passée, une exécution planifiée est marquée comme déclenchée et ne laisse passer l'action qu'une seule fois tant que la ressource reste dans l'état, ce qui sécurise les actions qui bouclent sur leur propre état (relances). Lorsque plusieurs prérequis de planification s'appliquent à une même ressource dans un même état, la date d'exécution la plus proche l'emporte.</p>
+                <p>Le module nécessite <code>plugin-workflow</code> 6.0.10 ou supérieur et <code>library-workflow-core</code> 3.0.8 ou supérieur.</p>
+            </subsection>
+            <subsection name="Configuration">
+                <p><strong>Base de données</strong></p>
+                <p>Le module crée deux tables : <code>workflow_prerequisite_schedule_cf</code> (configuration de chaque prérequis) et <code>workflow_prerequisite_schedule_resource</code> (exécutions planifiées). Elles doivent se trouver dans la même base de données que celles du plugin workflow : le nettoyage des exécutions planifiées obsolètes effectue une jointure avec <code>workflow_resource_workflow</code>.</p>
+                <p><strong>Propriétés</strong></p>
+                <p>Le fichier <code>workflow-actionscheduler.properties</code> contient les propriétés suivantes :</p>
+                <table>
+                    <tr><th>Clé</th><th>Valeur par défaut</th><th>Description</th></tr>
+                    <tr><td><code>daemon.scheduleCleanerDaemon.onstartup</code></td><td><code>1</code></td><td>Démarre le démon de nettoyage au lancement de la webapp.</td></tr>
+                    <tr><td><code>daemon.scheduleCleanerDaemon.interval</code></td><td><code>3600</code></td><td>Intervalle entre deux exécutions du démon de nettoyage, en secondes.</td></tr>
+                </table>
+                <p><strong>Beans Spring</strong></p>
+                <p>Les beans sont déclarés dans <code>workflow-actionscheduler_context.xml</code> :</p>
+                <table>
+                    <tr><th>Id du bean</th><th>Classe</th><th>Rôle</th></tr>
+                    <tr><td><code>workflow-actionscheduler.prerequisiteScheduleService</code></td><td><code>PrerequisiteScheduleService</code></td><td>Le prérequis, découvert par le plugin workflow en tant que <code>IAutomaticActionPrerequisiteService</code>.</td></tr>
+                    <tr><td><code>workflow-actionscheduler.prerequisiteScheduleResourceService</code></td><td><code>PrerequisiteScheduleResourceService</code></td><td>Gestion des exécutions planifiées, découvert par le plugin workflow en tant que <code>IWorkflowResourceListener</code>.</td></tr>
+                    <tr><td><code>workflow-actionscheduler.prerequisiteScheduleProviderService</code></td><td><code>PrerequisiteScheduleProviderService</code></td><td>Lit la date de référence d'une ressource au travers des fournisseurs du workflow.</td></tr>
+                    <tr><td><code>workflow-actionscheduler.prerequisiteScheduleResourceCacheService</code></td><td><code>PrerequisiteScheduleResourceCacheService</code></td><td>Cache des exécutions planifiées.</td></tr>
+                    <tr><td><code>workflow-actionscheduler.prerequisiteScheduleConfigDAO</code></td><td><code>PrerequisiteScheduleConfigDAO</code></td><td>DAO des configurations du prérequis.</td></tr>
+                    <tr><td><code>workflow-actionscheduler.prerequisiteScheduleResourceDAO</code></td><td><code>PrerequisiteScheduleResourceDAO</code></td><td>DAO des exécutions planifiées.</td></tr>
+                </table>
+                <p><strong>Démons</strong></p>
+                <table>
+                    <tr><th>Id du démon</th><th>Classe</th><th>Description</th></tr>
+                    <tr><td><code>scheduleCleanerDaemon</code></td><td><code>PrerequisiteScheduleCleanerDaemon</code></td><td>Supprime les exécutions planifiées des ressources qui ont quitté l'état dans lequel elles avaient été planifiées. Les exécutions planifiées sont déjà supprimées lorsqu'une action est exécutée ou une ressource supprimée ; ce démon traite les cas restants. Une exécution par heure suffit.</td></tr>
+                </table>
+                <p>Le démon des actions automatiques du plugin workflow doit être activé : c'est lui qui évalue le prérequis et exécute l'action. Son intervalle borne la précision de l'exécution.</p>
+                <p><strong>Caches</strong></p>
+                <table>
+                    <tr><th>Nom du cache</th><th>Description</th></tr>
+                    <tr><td><code>PrerequisiteScheduleResourceCacheService</code></td><td>Conserve en mémoire les exécutions planifiées, afin que l'évaluation du prérequis à chaque passage du démon n'interroge pas la base de données. Il est vidé lorsqu'une action est exécutée ou une ressource supprimée.</td></tr>
+                </table>
+            </subsection>
+            <subsection name="Usage">
+                <p><strong>Prérequis de workflow</strong></p>
+                <p>Le module doit être installé et activé pour que le prérequis <em>Exécution planifiée</em> (type <code>workflow.prerequisite.schedule</code>) soit proposé dans la configuration des actions automatiques. Il n'est proposé ni pour les actions manuelles ni pour les actions automatiques réflexives.</p>
+                <p>Le formulaire de configuration demande d'abord la base du calcul, puis les paramètres du mode :</p>
+                <table>
+                    <tr><th>Base</th><th>Mode</th><th>Paramètres</th></tr>
+                    <tr><td>Arrivée de la ressource dans l'état</td><td><code>DELAY</code></td><td>Délai en jours, heures et minutes.</td></tr>
+                    <tr><td>Arrivée de la ressource dans l'état</td><td><code>DELAY_AT_TIME</code></td><td>Délai en jours, heure d'exécution (<code>HH:mm</code>).</td></tr>
+                    <tr><td>Une date absolue</td><td><code>FIXED_DATE</code></td><td>Date et heure d'exécution.</td></tr>
+                    <tr><td>Une date portée par la ressource</td><td><code>PROVIDER_DATE</code></td><td>Avant ou après, délai en jours, fournisseur, signet de la date et son format, signet facultatif de l'heure et son format.</td></tr>
+                    <tr><td>Une date portée par la ressource</td><td><code>PROVIDER_DATE_AT_TIME</code></td><td>Comme ci-dessus, avec une heure d'exécution fixe au lieu de l'heure portée par la ressource.</td></tr>
+                </table>
+                <p>Les fournisseurs proposés sont ceux déclarés pour le workflow de l'action, les mêmes que dans les tâches de notification. Lorsque le format configuré d'un signet de date ne correspond pas à sa valeur, les notations usuelles (<code>dd/MM/yyyy</code>, <code>yyyy-MM-dd</code>, <code>dd/MM/yy</code>, avec ou sans heure) sont également essayées. L'option <em>Suivre les changements de la date de référence</em> recalcule la date d'exécution à chaque passage du démon, au prix d'une lecture de la ressource par passage.</p>
+                <p>Lorsqu'une configuration est modifiée, les exécutions déjà planifiées conservent leur date, sauf si l'administrateur demande leur recalcul. Les dates recalculées déjà passées peuvent alors être conservées (l'action est exécutée au prochain passage du démon) ou supprimées (l'exécution est replanifiée comme si la ressource venait d'entrer dans l'état).</p>
+                <p><strong>Services</strong></p>
+                <table>
+                    <tr><th>Classe</th><th>Méthodes principales</th></tr>
+                    <tr><td><code>PrerequisiteScheduleService</code></td><td><code>canActionBePerformed</code> : planifie l'exécution à la première évaluation et laisse passer l'action une fois sa date atteinte. <code>planExecution</code> : calcule et enregistre la date d'exécution d'une ressource. <code>recomputeSchedules</code> : recalcule les exécutions planifiées d'un prérequis après une modification de sa configuration.</td></tr>
+                    <tr><td><code>PrerequisiteScheduleResourceService</code></td><td><code>findSchedule</code>, <code>createSchedule</code>, <code>updateSchedule</code>, <code>removeSchedule</code>, <code>markAsTriggered</code> : gestion des exécutions planifiées. <code>removeObsoleteSchedules</code> : supprime les exécutions des ressources qui ont quitté leur état. <code>onActionPerformed</code>, <code>onResourceRemoved</code>, <code>onResourcesRemoved</code> : écouteurs des ressources du workflow.</td></tr>
+                    <tr><td><code>PrerequisiteScheduleProviderService</code></td><td><code>getReferenceDate</code> : lit la date de référence d'une ressource à partir des signets configurés. <code>getProviders</code>, <code>getMarkers</code> : fournisseurs et signets proposés dans le formulaire de configuration.</td></tr>
+                    <tr><td><code>ScheduleDateCalculator</code></td><td><code>computeExecutionDate</code> : calcule la date d'exécution à partir de la configuration, de la date de première évaluation et de la date de référence.</td></tr>
+                </table>
+                <p><strong>Migration depuis le prérequis de durée</strong></p>
+                <p>Le script <code>src/sql/plugins/workflow/modules/actionscheduler/upgrade/migrate_prerequisite_duration_to_schedule.sql</code> convertit les prérequis <code>duration</code> du plugin workflow en exécutions planifiées (mode <code>DELAY</code>). Les durées sont arrondies à la minute inférieure, et les prérequis portés par des actions manuelles ou automatiques réflexives ne sont pas migrés. Il n'est pas exécuté automatiquement : lisez ses vérifications et exécutez-le manuellement, dans une transaction.</p>
+            </subsection>
+        </section>
+    </body>
+</document>

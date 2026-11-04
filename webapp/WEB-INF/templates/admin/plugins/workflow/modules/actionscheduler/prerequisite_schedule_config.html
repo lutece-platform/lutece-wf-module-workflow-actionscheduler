@@ -1,0 +1,231 @@
+<#assign scheduleMode = config.scheduleMode!'' >
+<#assign selectedProvider = config.provider!'' >
+<#if markers_by_provider?? && selectedProvider != '' && markers_by_provider[selectedProvider]??>
+	<#assign selectedMarkers = markers_by_provider[selectedProvider] >
+<#else>
+	<#assign selectedMarkers = [] >
+</#if>
+<@formGroup labelFor='scheduleBase' labelKey='#i18n{module.workflow.actionscheduler.prerequisite_schedule_config.base}' helpKey='#i18n{module.workflow.actionscheduler.prerequisite_schedule_config.base_help}' mandatory=true >
+	<@select name='scheduleBase' id='scheduleBase' default_value=selected_base items=bases_list mandatory=true />
+</@formGroup>
+<div id="scheduleModeGroup">
+	<@formGroup labelFor='scheduleMode' labelKey='#i18n{module.workflow.actionscheduler.prerequisite_schedule_config.mode}' mandatory=true >
+		<@select name='scheduleMode' id='scheduleMode' default_value=scheduleMode items=modes_list mandatory=true />
+	</@formGroup>
+</div>
+
+<div class="schedule-field" data-schedule-modes="DELAY">
+	<@row>
+		<@columns md=4>
+			<@formGroup formStyle='fullwidth' labelFor='delayDays' labelKey='#i18n{module.workflow.actionscheduler.prerequisite_schedule_config.delay_days}' >
+				<@input type='number' name='delayDays' id='delayDays' value='${config.delayDays}' />
+			</@formGroup>
+		</@columns>
+		<@columns md=4>
+			<@formGroup formStyle='fullwidth' labelFor='delayHours' labelKey='#i18n{module.workflow.actionscheduler.prerequisite_schedule_config.delay_hours}' >
+				<@input type='number' name='delayHours' id='delayHours' value='${config.delayHours}' />
+			</@formGroup>
+		</@columns>
+		<@columns md=4>
+			<@formGroup formStyle='fullwidth' labelFor='delayMinutes' labelKey='#i18n{module.workflow.actionscheduler.prerequisite_schedule_config.delay_minutes}' >
+				<@input type='number' name='delayMinutes' id='delayMinutes' value='${config.delayMinutes}' />
+			</@formGroup>
+		</@columns>
+	</@row>
+</div>
+<div class="schedule-field" data-schedule-modes="DELAY_AT_TIME">
+	<@row>
+		<@columns md=6>
+			<@formGroup formStyle='fullwidth' labelFor='delayDaysAtTime' labelKey='#i18n{module.workflow.actionscheduler.prerequisite_schedule_config.delay_days}' >
+				<@input type='number' name='delayDays' id='delayDaysAtTime' value='${config.delayDays}' />
+			</@formGroup>
+		</@columns>
+		<@columns md=6>
+			<@formGroup formStyle='fullwidth' labelFor='executionTimeAtTime' labelKey='#i18n{module.workflow.actionscheduler.prerequisite_schedule_config.execution_time}' helpKey='#i18n{module.workflow.actionscheduler.prerequisite_schedule_config.execution_time_help}' >
+				<@input type='html5time' name='executionTime' id='executionTimeAtTime' value='${config.executionTime!""}' />
+			</@formGroup>
+		</@columns>
+	</@row>
+</div>
+<div class="schedule-field" data-schedule-modes="FIXED_DATE">
+	<@row>
+		<@columns md=6>
+			<@formGroup formStyle='fullwidth' labelFor='fixedDate' labelKey='#i18n{module.workflow.actionscheduler.prerequisite_schedule_config.fixed_date}' >
+				<@input type='html5date' name='fixedDate' id='fixedDate' value='${config.fixedDate!""}' />
+			</@formGroup>
+		</@columns>
+		<@columns md=6>
+			<@formGroup formStyle='fullwidth' labelFor='executionTimeFixed' labelKey='#i18n{module.workflow.actionscheduler.prerequisite_schedule_config.execution_time}' helpKey='#i18n{module.workflow.actionscheduler.prerequisite_schedule_config.execution_time_help}' >
+				<@input type='html5time' name='executionTime' id='executionTimeFixed' value='${config.executionTime!""}' />
+			</@formGroup>
+		</@columns>
+	</@row>
+</div>
+<#if providers_list?has_content>
+	<div class="schedule-field" data-schedule-modes="PROVIDER_DATE PROVIDER_DATE_AT_TIME">
+		<@formGroup labelFor='provider' labelKey='#i18n{module.workflow.actionscheduler.prerequisite_schedule_config.provider}' helpKey='#i18n{module.workflow.actionscheduler.prerequisite_schedule_config.provider_help}' mandatory=true >
+			<@select name='provider' id='provider' default_value=selectedProvider items=providers_list />
+		</@formGroup>
+		<@row>
+			<@columns md=6>
+				<@formGroup formStyle='fullwidth' labelFor='dateMarker' labelKey='#i18n{module.workflow.actionscheduler.prerequisite_schedule_config.date_marker}' helpKey='#i18n{module.workflow.actionscheduler.prerequisite_schedule_config.date_marker_help}' mandatory=true >
+					<@select name='dateMarker' id='dateMarker' default_value=config.dateMarker!'' items=selectedMarkers />
+				</@formGroup>
+			</@columns>
+			<@columns md=6>
+				<@formGroup formStyle='fullwidth' labelFor='datePattern' labelKey='#i18n{module.workflow.actionscheduler.prerequisite_schedule_config.date_pattern}' helpKey='#i18n{module.workflow.actionscheduler.prerequisite_schedule_config.date_pattern_help}' mandatory=true >
+					<@input type='text' name='datePattern' id='datePattern' value='${config.datePattern!"dd/MM/yyyy"}' />
+				</@formGroup>
+			</@columns>
+		</@row>
+	</div>
+	<div class="schedule-field" data-schedule-modes="PROVIDER_DATE">
+		<@row>
+			<@columns md=6>
+				<@formGroup formStyle='fullwidth' labelFor='timeMarker' labelKey='#i18n{module.workflow.actionscheduler.prerequisite_schedule_config.time_marker}' helpKey='#i18n{module.workflow.actionscheduler.prerequisite_schedule_config.time_marker_help}' >
+					<@select name='timeMarker' id='timeMarker' default_value=config.timeMarker!'' items=selectedMarkers />
+				</@formGroup>
+			</@columns>
+			<@columns md=6>
+				<@formGroup formStyle='fullwidth' labelFor='timePattern' labelKey='#i18n{module.workflow.actionscheduler.prerequisite_schedule_config.time_pattern}' helpKey='#i18n{module.workflow.actionscheduler.prerequisite_schedule_config.time_pattern_help}' >
+					<@input type='text' name='timePattern' id='timePattern' value='${config.timePattern!""}' />
+				</@formGroup>
+			</@columns>
+		</@row>
+	</div>
+	<div class="schedule-field" data-schedule-modes="PROVIDER_DATE PROVIDER_DATE_AT_TIME">
+		<@row>
+			<@columns md=6>
+				<@formGroup formStyle='fullwidth' labelFor='direction' labelKey='#i18n{module.workflow.actionscheduler.prerequisite_schedule_config.direction}' mandatory=true >
+					<@select name='direction' id='direction' default_value=config.direction!'' items=directions_list />
+				</@formGroup>
+			</@columns>
+			<@columns md=6>
+				<@formGroup formStyle='fullwidth' labelFor='delayDaysProvider' labelKey='#i18n{module.workflow.actionscheduler.prerequisite_schedule_config.delay_days}' >
+					<@input type='number' name='delayDays' id='delayDaysProvider' value='${config.delayDays}' />
+				</@formGroup>
+			</@columns>
+		</@row>
+	</div>
+	<div class="schedule-field" data-schedule-modes="PROVIDER_DATE_AT_TIME">
+		<@formGroup labelFor='executionTimeProvider' labelKey='#i18n{module.workflow.actionscheduler.prerequisite_schedule_config.execution_time}' helpKey='#i18n{module.workflow.actionscheduler.prerequisite_schedule_config.execution_time_help}' mandatory=true >
+			<@input type='html5time' name='executionTime' id='executionTimeProvider' value='${config.executionTime!""}' />
+		</@formGroup>
+	</div>
+	<div class="schedule-field" data-schedule-modes="PROVIDER_DATE PROVIDER_DATE_AT_TIME">
+		<@formGroup helpKey='#i18n{module.workflow.actionscheduler.prerequisite_schedule_config.refresh_on_evaluation_help}'>
+			<@checkBox name='refreshOnEvaluation' id='refreshOnEvaluation' value='true' checked=config.refreshOnEvaluation!false labelKey='#i18n{module.workflow.actionscheduler.prerequisite_schedule_config.refresh_on_evaluation}' />
+		</@formGroup>
+	</div>
+<#else>
+	<div class="schedule-field" data-schedule-modes="PROVIDER_DATE PROVIDER_DATE_AT_TIME">
+		<@alert color='warning'>#i18n{module.workflow.actionscheduler.prerequisite_schedule_config.no_provider}</@alert>
+	</div>
+</#if>
+<#if scheduled_count?? && scheduled_count &gt; 0>
+	<@fieldSet legend='#i18n{module.workflow.actionscheduler.prerequisite_schedule_config.planned_executions}'>
+		<@alert color='info'>#i18n{module.workflow.actionscheduler.prerequisite_schedule_config.planned_executions_help} : ${scheduled_count}</@alert>
+		<@formGroup>
+			<@checkBox name='recomputeSchedules' id='recomputeSchedules' value='true' labelKey='#i18n{module.workflow.actionscheduler.prerequisite_schedule_config.recompute_schedules}' />
+		</@formGroup>
+		<@formGroup helpKey='#i18n{module.workflow.actionscheduler.prerequisite_schedule_config.delete_expired_schedules_help}'>
+			<@checkBox name='deleteExpiredSchedules' id='deleteExpiredSchedules' value='true' labelKey='#i18n{module.workflow.actionscheduler.prerequisite_schedule_config.delete_expired_schedules}' />
+		</@formGroup>
+	</@fieldSet>
+</#if>
+<script>
+( function ( ) {
+	const baseSelect = document.getElementById( 'scheduleBase' );
+	const modeSelect = document.getElementById( 'scheduleMode' );
+
+	if ( !baseSelect || !modeSelect ) {
+		return;
+	}
+
+	const modesByBase = {
+<#list modes_by_base?keys as baseName>
+		'${baseName?js_string}': [<#list modes_by_base[baseName] as mode>{ code: '${mode.code?js_string}', name: '${mode.name?js_string}' }<#sep>, </#list>]<#sep>,
+</#list>
+	};
+
+	const markersByProvider = {
+<#list markers_by_provider?keys as providerId>
+		'${providerId?js_string}': [<#list markers_by_provider[providerId] as marker>{ code: '${marker.code?js_string}', name: '${marker.name?js_string}' }<#sep>, </#list>]<#sep>,
+</#list>
+	};
+
+	function fillSelect( select, items ) {
+		const previous = select.value;
+		select.innerHTML = '';
+
+		items.forEach( function ( item ) {
+			const option = document.createElement( 'option' );
+			option.value = item.code;
+			option.textContent = item.name;
+			option.selected = item.code === previous;
+			select.appendChild( option );
+		} );
+	}
+
+	function refreshModes( ) {
+		const modes = modesByBase[baseSelect.value] || [];
+		fillSelect( modeSelect, modes );
+
+		// A single mode is not a choice : the basis already said everything there was to say
+		const group = document.getElementById( 'scheduleModeGroup' );
+
+		if ( group ) {
+			group.style.display = modes.length > 1 ? '' : 'none';
+		}
+	}
+
+	function refreshScheduleFields( ) {
+		const mode = modeSelect.value;
+
+		document.querySelectorAll( '.schedule-field' ).forEach( function ( field ) {
+			const modes = ( field.getAttribute( 'data-schedule-modes' ) || '' ).split( ' ' );
+			const shown = modes.indexOf( mode ) >= 0;
+			field.style.display = shown ? '' : 'none';
+
+			// Several blocks hold a field of the same name — the delay in days, the time of the execution — so the
+			// hidden ones must not be submitted : the first value would win over the one the administrator sees.
+			field.querySelectorAll( 'input, select, textarea' ).forEach( function ( control ) {
+				control.disabled = !shown;
+			} );
+		} );
+	}
+
+	function refreshMarkers( ) {
+		const providerSelect = document.getElementById( 'provider' );
+
+		if ( !providerSelect ) {
+			return;
+		}
+
+		const markers = markersByProvider[providerSelect.value] || [];
+		[ 'dateMarker', 'timeMarker' ].forEach( function ( id ) {
+			const select = document.getElementById( id );
+
+			if ( select ) {
+				fillSelect( select, markers );
+			}
+		} );
+	}
+
+	baseSelect.addEventListener( 'change', function ( ) {
+		refreshModes( );
+		refreshScheduleFields( );
+	} );
+	modeSelect.addEventListener( 'change', refreshScheduleFields );
+
+	refreshModes( );
+	refreshScheduleFields( );
+
+	const providerSelect = document.getElementById( 'provider' );
+
+	if ( providerSelect ) {
+		providerSelect.addEventListener( 'change', refreshMarkers );
+		refreshMarkers( );
+	}
+} )( );
+</script>

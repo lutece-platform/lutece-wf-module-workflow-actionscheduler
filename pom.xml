@@ -1,0 +1,63 @@
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+    <parent>
+        <groupId>fr.paris.lutece.tools</groupId>
+        <artifactId>lutece-global-pom</artifactId>
+        <version>7.0.2</version>
+    </parent>
+    <groupId>fr.paris.lutece.plugins</groupId>
+    <artifactId>module-workflow-actionscheduler</artifactId>
+    <version>1.0.0-SNAPSHOT</version>
+    <packaging>lutece-plugin</packaging>
+    <name>Module Workflow Action Scheduler</name>
+
+    <scm>
+        <connection>scm:git:https://github.com/lutece-platform/lutece-wf-module-workflow-actionscheduler.git</connection>
+        <developerConnection>scm:git:https://github.com/lutece-platform/lutece-wf-module-workflow-actionscheduler.git</developerConnection>
+        <url>https://github.com/lutece-platform/lutece-wf-module-workflow-actionscheduler.git</url>
+        <tag>HEAD</tag>
+    </scm>
+
+    <properties>
+        <componentName>module-workflow-actionscheduler</componentName>
+        <jiraProjectName>WORKFLOW</jiraProjectName>
+        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+    </properties>
+
+    <repositories>
+        <repository>
+            <id>lutece</id>
+            <name>luteceRepository</name>
+            <url>https://dev.lutece.paris.fr/maven_repository</url>
+            <layout>default</layout>
+        </repository>
+        <repository>
+            <id>luteceSnapshot</id>
+            <name>luteceSnapshot</name>
+            <url>https://dev.lutece.paris.fr/snapshot_repository</url>
+            <snapshots>
+                <enabled>true</enabled>
+            </snapshots>
+            <releases>
+                <enabled>false</enabled>
+            </releases>
+        </repository>
+    </repositories>
+
+    <dependencies>
+        <!-- 6.0.10 brings the resource listeners, the prerequisite configuration listeners and the date a resource
+             entered its state, which this module relies on -->
+        <dependency>
+            <groupId>fr.paris.lutece.plugins</groupId>
+            <artifactId>plugin-workflow</artifactId>
+            <version>[6.0.10-SNAPSHOT,6.9.9)</version>
+            <type>lutece-plugin</type>
+        </dependency>
+        <dependency>
+            <groupId>fr.paris.lutece.plugins</groupId>
+            <artifactId>library-workflow-core</artifactId>
+            <version>[3.0.8-SNAPSHOT,3.9.9)</version>
+        </dependency>
+    </dependencies>
+
+</project>

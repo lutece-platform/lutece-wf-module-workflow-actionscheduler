@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<document>
+    <properties>
+        <title>Module Workflow Action Scheduler</title>
+    </properties>
+    <head>
+        <meta name="keywords" content="workflow,automatic action,prerequisite,schedule,delay,date,reminder,provider,marker"/>
+    </head>
+    <body>
+        <section name="Module Workflow Action Scheduler">
+            <subsection name="Introduction">
+                <p>This module adds a <strong>scheduled execution</strong> prerequisite to the automatic actions of the Lutece workflow. The action is held back until a date computed for each resource, then performed once by the automatic action daemon of the workflow plugin.</p>
+                <p>The execution date can be computed from:</p>
+                <ul>
+                    <li>the arrival of the resource in the state: a delay in days, hours and minutes (<code>DELAY</code>), or a number of days at a given time of the day (<code>DELAY_AT_TIME</code>);</li>
+                    <li>an absolute date, the same for every resource (<code>FIXED_DATE</code>);</li>
+                    <li>a date held by the resource itself, read through the markers of a workflow provider, a number of days before or after it (<code>PROVIDER_DATE</code>), possibly at a given time of the day (<code>PROVIDER_DATE_AT_TIME</code>).</li>
+                </ul>
+                <p>The execution date of a resource is computed once, on the first evaluation of the prerequisite, and persisted: the following evaluations are a cached read and a comparison. Once its date has passed, a planned execution is marked as triggered and lets the action through only once while the resource stays in the state, which makes actions looping on their own state (reminders) safe. When several schedule prerequisites apply to the same resource in the same state, the earliest execution date wins.</p>
+                <p>The module requires <code>plugin-workflow</code> 6.0.10 or later and <code>library-workflow-core</code> 3.0.8 or later.</p>
+            </subsection>
+            <subsection name="Configuration">
+                <p><strong>Database</strong></p>
+                <p>The module creates two tables: <code>workflow_prerequisite_schedule_cf</code> (configuration of each prerequisite) and <code>workflow_prerequisite_schedule_resource</code> (planned executions). They must live in the same database as the tables of the workflow plugin: the cleaning of the obsolete planned executions joins them with <code>workflow_resource_workflow</code>.</p>
+                <p><strong>Properties</strong></p>
+                <p>The file <code>workflow-actionscheduler.properties</code> holds the following properties:</p>
+                <table>
+                    <tr><th>Key</th><th>Default value</th><th>Description</th></tr>
+                    <tr><td><code>daemon.scheduleCleanerDaemon.onstartup</code></td><td><code>1</code></td><td>Starts the cleaning daemon when the webapp starts.</td></tr>
+                    <tr><td><code>daemon.scheduleCleanerDaemon.interval</code></td><td><code>3600</code></td><td>Interval between two runs of the cleaning daemon, in seconds.</td></tr>
+                </table>
+                <p><strong>Spring Beans</strong></p>
+                <p>The beans are declared in <code>workflow-actionscheduler_context.xml</code>:</p>
+                <table>
+                    <tr><th>Bean id</th><th>Class</th><th>Role</th></tr>
+                    <tr><td><code>workflow-actionscheduler.prerequisiteScheduleService</code></td><td><code>PrerequisiteScheduleService</code></td><td>The prerequisite, discovered by the workflow plugin as an <code>IAutomaticActionPrerequisiteService</code>.</td></tr>
+                    <tr><td><code>workflow-actionscheduler.prerequisiteScheduleResourceService</code></td><td><code>PrerequisiteScheduleResourceService</code></td><td>Management of the planned executions, discovered by the workflow plugin as an <code>IWorkflowResourceListener</code>.</td></tr>
+                    <tr><td><code>workflow-actionscheduler.prerequisiteScheduleProviderService</code></td><td><code>PrerequisiteScheduleProviderService</code></td><td>Reads the reference date of a resource through the providers of the workflow.</td></tr>
+                    <tr><td><code>workflow-actionscheduler.prerequisiteScheduleResourceCacheService</code></td><td><code>PrerequisiteScheduleResourceCacheService</code></td><td>Cache of the planned executions.</td></tr>
+                    <tr><td><code>workflow-actionscheduler.prerequisiteScheduleConfigDAO</code></td><td><code>PrerequisiteScheduleConfigDAO</code></td><td>DAO of the prerequisite configurations.</td></tr>
+                    <tr><td><code>workflow-actionscheduler.prerequisiteScheduleResourceDAO</code></td><td><code>PrerequisiteScheduleResourceDAO</code></td><td>DAO of the planned executions.</td></tr>
+                </table>
+                <p><strong>Daemons</strong></p>
+                <table>
+                    <tr><th>Daemon id</th><th>Class</th><th>Description</th></tr>
+                    <tr><td><code>scheduleCleanerDaemon</code></td><td><code>PrerequisiteScheduleCleanerDaemon</code></td><td>Removes the planned executions of the resources that have left the state they were planned in. The planned executions are already dropped when an action is performed or a resource removed; this daemon catches the remaining ones. An hourly run is enough.</td></tr>
+                </table>
+                <p>The automatic action daemon of the workflow plugin must be enabled: it is the one that evaluates the prerequisite and performs the action. Its interval bounds the precision of the execution.</p>
+                <p><strong>Caches</strong></p>
+                <table>
+                    <tr><th>Cache name</th><th>Description</th></tr>
+                    <tr><td><code>PrerequisiteScheduleResourceCacheService</code></td><td>Keeps the planned executions in memory so that the evaluation of the prerequisite on each pass of the daemon does not query the database. It is reset when an action is performed or a resource removed.</td></tr>
+                </table>
+            </subsection>
+            <subsection name="Usage">
+                <p><strong>Workflow prerequisite</strong></p>
+                <p>The module must be installed and enabled for the <em>Scheduled execution</em> prerequisite (type <code>workflow.prerequisite.schedule</code>) to be offered in the configuration of the automatic actions. It is not offered for the manual actions nor for the automatic reflexive actions.</p>
+                <p>The configuration form first asks for the basis of the computation, then for the parameters of the mode:</p>
+                <table>
+                    <tr><th>Basis</th><th>Mode</th><th>Parameters</th></tr>
+                    <tr><td>Arrival of the resource in the state</td><td><code>DELAY</code></td><td>Delay in days, hours and minutes.</td></tr>
+                    <tr><td>Arrival of the resource in the state</td><td><code>DELAY_AT_TIME</code></td><td>Delay in days, time of the execution (<code>HH:mm</code>).</td></tr>
+                    <tr><td>An absolute date</td><td><code>FIXED_DATE</code></td><td>Execution date and time.</td></tr>
+                    <tr><td>A date held by the resource</td><td><code>PROVIDER_DATE</code></td><td>Before or after, delay in days, provider, marker of the date and its format, optional marker of the time and its format.</td></tr>
+                    <tr><td>A date held by the resource</td><td><code>PROVIDER_DATE_AT_TIME</code></td><td>Same as above, with a fixed time of the execution instead of the time of the resource.</td></tr>
+                </table>
+                <p>The providers offered are the ones declared for the workflow of the action, the same as in the notification tasks. When the configured format of a date marker does not match its value, the usual notations (<code>dd/MM/yyyy</code>, <code>yyyy-MM-dd</code>, <code>dd/MM/yy</code>, with or without a time) are tried as well. The option <em>Follow the changes of the reference date</em> recomputes the execution date on every pass of the daemon, at the cost of one read of the resource per pass.</p>
+                <p>When a configuration is modified, the executions already planned keep their date, unless the administrator asks for their recomputation. The recomputed dates that are already past can then either be kept (the action is performed on the next pass of the daemon) or dropped (the execution is planned again as if the resource had just entered the state).</p>
+                <p><strong>Services</strong></p>
+                <table>
+                    <tr><th>Class</th><th>Key methods</th></tr>
+                    <tr><td><code>PrerequisiteScheduleService</code></td><td><code>canActionBePerformed</code>: plans the execution on the first evaluation and lets the action through once its date has passed. <code>planExecution</code>: computes and stores the execution date of a resource. <code>recomputeSchedules</code>: recomputes the planned executions of a prerequisite after a change of its configuration.</td></tr>
+                    <tr><td><code>PrerequisiteScheduleResourceService</code></td><td><code>findSchedule</code>, <code>createSchedule</code>, <code>updateSchedule</code>, <code>removeSchedule</code>, <code>markAsTriggered</code>: management of the planned executions. <code>removeObsoleteSchedules</code>: removes the executions of the resources that left their state. <code>onActionPerformed</code>, <code>onResourceRemoved</code>, <code>onResourcesRemoved</code>: listeners of the workflow resources.</td></tr>
+                    <tr><td><code>PrerequisiteScheduleProviderService</code></td><td><code>getReferenceDate</code>: reads the reference date of a resource from the configured markers. <code>getProviders</code>, <code>getMarkers</code>: the providers and markers offered in the configuration form.</td></tr>
+                    <tr><td><code>ScheduleDateCalculator</code></td><td><code>computeExecutionDate</code>: computes the execution date from the configuration, the date of the first evaluation and the reference date.</td></tr>
+                </table>
+                <p><strong>Migration from the duration prerequisite</strong></p>
+                <p>The script <code>src/sql/plugins/workflow/modules/actionscheduler/upgrade/migrate_prerequisite_duration_to_schedule.sql</code> converts the <code>duration</code> prerequisites of the workflow plugin into scheduled executions (<code>DELAY</code> mode). Durations are rounded down to the minute, and the prerequisites carried by manual or automatic reflexive actions are not migrated. It is not run automatically: read its checks and run it by hand, in a transaction.</p>
+            </subsection>
+        </section>
+    </body>
+</document>

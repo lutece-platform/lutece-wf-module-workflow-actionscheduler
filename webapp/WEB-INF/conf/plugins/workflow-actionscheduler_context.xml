@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<beans xmlns="http://www.springframework.org/schema/beans"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xmlns:context="http://www.springframework.org/schema/context"
+    xmlns:tx="http://www.springframework.org/schema/tx"
+    xmlns:jdbc="http://www.springframework.org/schema/jdbc"
+    xmlns:p="http://www.springframework.org/schema/p"
+    xsi:schemaLocation="http://www.springframework.org/schema/beans
+       http://www.springframework.org/schema/beans/spring-beans-3.0.xsd
+       http://www.springframework.org/schema/context
+       http://www.springframework.org/schema/context/spring-context-3.0.xsd
+       http://www.springframework.org/schema/tx
+       http://www.springframework.org/schema/tx/spring-tx-3.0.xsd">
+
+    <!-- DAO -->
+    <bean id="workflow-actionscheduler.prerequisiteScheduleConfigDAO"
+        class="fr.paris.lutece.plugins.workflow.modules.actionscheduler.business.PrerequisiteScheduleConfigDAO" />
+    <bean id="workflow-actionscheduler.prerequisiteScheduleResourceDAO"
+        class="fr.paris.lutece.plugins.workflow.modules.actionscheduler.business.PrerequisiteScheduleResourceDAO" />
+
+    <!-- Prerequisite, discovered by the workflow plugin as an IAutomaticActionPrerequisiteService -->
+    <bean id="workflow-actionscheduler.prerequisiteScheduleService"
+        class="fr.paris.lutece.plugins.workflow.modules.actionscheduler.service.PrerequisiteScheduleService" />
+
+    <!-- Services ; the resource service is discovered by the workflow plugin as an IWorkflowResourceListener -->
+    <bean id="workflow-actionscheduler.prerequisiteScheduleResourceService"
+        class="fr.paris.lutece.plugins.workflow.modules.actionscheduler.service.PrerequisiteScheduleResourceService" />
+    <bean id="workflow-actionscheduler.prerequisiteScheduleProviderService"
+        class="fr.paris.lutece.plugins.workflow.modules.actionscheduler.service.PrerequisiteScheduleProviderService" />
+
+    <!-- Cache -->
+    <bean id="workflow-actionscheduler.prerequisiteScheduleResourceCacheService"
+        class="fr.paris.lutece.plugins.workflow.modules.actionscheduler.service.PrerequisiteScheduleResourceCacheService"
+        init-method="initCache" />
+
+</beans>
