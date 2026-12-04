@@ -1,0 +1,34 @@
+<@alert color='info'>#i18n{module.workflow.actionscheduler.prerequisite_retry_config.help}</@alert>
+<@fieldSet legend='#i18n{module.workflow.actionscheduler.prerequisite_retry_config.delay}'>
+	<@row>
+		<@columns md=4>
+			<@formGroup formStyle='fullwidth' labelFor='retryDelayDays' labelKey='#i18n{module.workflow.actionscheduler.prerequisite_retry_config.delay_days}' >
+				<@input type='number' name='delayDays' id='retryDelayDays' value='${config.delayDays?c}' min=0 />
+			</@formGroup>
+		</@columns>
+		<@columns md=4>
+			<@formGroup formStyle='fullwidth' labelFor='retryDelayHours' labelKey='#i18n{module.workflow.actionscheduler.prerequisite_retry_config.delay_hours}' >
+				<@input type='number' name='delayHours' id='retryDelayHours' value='${config.delayHours?c}' min=0 />
+			</@formGroup>
+		</@columns>
+		<@columns md=4>
+			<@formGroup formStyle='fullwidth' labelFor='retryDelayMinutes' labelKey='#i18n{module.workflow.actionscheduler.prerequisite_retry_config.delay_minutes}' >
+				<@input type='number' name='delayMinutes' id='retryDelayMinutes' value='${config.delayMinutes?c}' min=0 />
+			</@formGroup>
+		</@columns>
+	</@row>
+	<@formGroup labelFor='delayMultiplier' labelKey='#i18n{module.workflow.actionscheduler.prerequisite_retry_config.delay_multiplier}' helpKey='#i18n{module.workflow.actionscheduler.prerequisite_retry_config.delay_multiplier_help}' mandatory=true >
+		<@input type='number' name='delayMultiplier' id='delayMultiplier' value='${config.delayMultiplier?c}' min=1 mandatory=true />
+	</@formGroup>
+</@fieldSet>
+<@formGroup labelFor='maxRetries' labelKey='#i18n{module.workflow.actionscheduler.prerequisite_retry_config.max_retries}' helpKey='#i18n{module.workflow.actionscheduler.prerequisite_retry_config.max_retries_help}' mandatory=true >
+	<@input type='number' name='maxRetries' id='maxRetries' value='${config.maxRetries?c}' min=1 mandatory=true />
+</@formGroup>
+<#if exhausted_count?? && exhausted_count gt 0>
+	<@fieldSet legend='#i18n{module.workflow.actionscheduler.prerequisite_retry_config.exhausted}'>
+		<@alert color='warning'>#i18n{module.workflow.actionscheduler.prerequisite_retry_config.exhausted_help} : ${exhausted_count}</@alert>
+		<@formGroup helpKey='#i18n{module.workflow.actionscheduler.prerequisite_retry_config.reset_counters_help}'>
+			<@checkBox name='resetCounters' id='resetCounters' orientation='switch' value='true' labelKey='#i18n{module.workflow.actionscheduler.prerequisite_retry_config.reset_counters}' />
+		</@formGroup>
+	</@fieldSet>
+</#if>

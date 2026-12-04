@@ -45,16 +45,21 @@ import java.util.Map;
 
 import org.apache.commons.lang3.StringUtils;
 
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.enterprise.inject.Any;
+import jakarta.enterprise.inject.Instance;
+import jakarta.inject.Inject;
+import jakarta.inject.Named;
+
 import fr.paris.lutece.plugins.workflow.modules.actionscheduler.business.PrerequisiteScheduleConfig;
 import fr.paris.lutece.plugins.workflow.service.provider.ProviderManagerUtil;
 import fr.paris.lutece.plugins.workflowcore.business.action.Action;
 import fr.paris.lutece.plugins.workflowcore.business.resource.ResourceHistory;
 import fr.paris.lutece.plugins.workflowcore.business.workflow.Workflow;
-import fr.paris.lutece.plugins.workflowcore.service.provider.AbstractProviderManager;
 import fr.paris.lutece.plugins.workflowcore.service.provider.IProvider;
+import fr.paris.lutece.plugins.workflowcore.service.provider.IProviderManager;
 import fr.paris.lutece.plugins.workflowcore.service.provider.InfoMarker;
 import fr.paris.lutece.plugins.workflowcore.service.provider.ProviderDescription;
-import fr.paris.lutece.portal.service.spring.SpringContextService;
 import fr.paris.lutece.portal.service.util.AppLogService;
 
 /**
@@ -62,7 +67,7 @@ import fr.paris.lutece.portal.service.util.AppLogService;
  * a provider.
  *
  * The providers of the workflow are the ones the notification tasks already use : a provider manager is a bean of type
- * {@link AbstractProviderManager}, it describes one provider per resource collection it knows of — one per form for the
+ * {@link IProviderManager}, it describes one provider per resource collection it knows of — one per form for the
  * forms provider manager — and each provider exposes the data of a resource as a collection of named
  * {@link InfoMarker}, the markers the administrators call "signets".
  *
@@ -74,12 +79,18 @@ import fr.paris.lutece.portal.service.util.AppLogService;
  * resource : an unpersisted history is built to carry the resource, which is what the providers read from it.</li>
  * </ul>
  */
+@ApplicationScoped
+@Named( PrerequisiteScheduleProviderService.BEAN_NAME )
 public class PrerequisiteScheduleProviderService
 {
     /**
      * The name of the bean of this service
      */
     public static final String BEAN_NAME = "workflow-actionscheduler.prerequisiteScheduleProviderService";
+
+    @Inject
+    @Any
+    private Instance<IProviderManager> _providerManagers;
 
     /**
      * Read the reference date of a resource, as the value of the configured date marker of the configured provider. The
@@ -144,7 +155,7 @@ public class PrerequisiteScheduleProviderService
 
         ActionAsTaskAdapter task = new ActionAsTaskAdapter( action );
 
-        for ( AbstractProviderManager manager : SpringContextService.getBeansOfType( AbstractProviderManager.class ) )
+        for ( IProviderManager manager : _providerManagers )
         {
             for ( ProviderDescription description : getProviderDescriptions( manager, task ) )
             {
@@ -210,7 +221,7 @@ public class PrerequisiteScheduleProviderService
             return null;
         }
 
-        AbstractProviderManager manager = ProviderManagerUtil.fetchProviderManager( ProviderManagerUtil.fetchProviderManagerId( strCompleteProviderId ) );
+        IProviderManager manager = ProviderManagerUtil.retrieveProviderManager( ProviderManagerUtil.fetchProviderManagerId( strCompleteProviderId ) );
 
         if ( manager == null )
         {
@@ -240,7 +251,7 @@ public class PrerequisiteScheduleProviderService
      *            the task carrying the action of the prerequisite
      * @return the provider descriptions, empty when the manager cannot answer
      */
-    private Collection<ProviderDescription> getProviderDescriptions( AbstractProviderManager manager, ActionAsTaskAdapter task )
+    private Collection<ProviderDescription> getProviderDescriptions( IProviderManager manager, ActionAsTaskAdapter task )
     {
         try
         {
@@ -279,7 +290,7 @@ public class PrerequisiteScheduleProviderService
             return Collections.emptyMap( );
         }
 
-        AbstractProviderManager manager = ProviderManagerUtil.fetchProviderManager( ProviderManagerUtil.fetchProviderManagerId( strCompleteProviderId ) );
+        IProviderManager manager = ProviderManagerUtil.retrieveProviderManager( ProviderManagerUtil.fetchProviderManagerId( strCompleteProviderId ) );
 
         if ( manager == null )
         {
@@ -316,7 +327,7 @@ public class PrerequisiteScheduleProviderService
      *            the id of the workflow
      * @return the markers of the resource, empty when the provider cannot be created
      */
-    private Collection<InfoMarker> getProvidedMarkers( AbstractProviderManager manager, PrerequisiteScheduleConfig config, int nIdResource,
+    private Collection<InfoMarker> getProvidedMarkers( IProviderManager manager, PrerequisiteScheduleConfig config, int nIdResource,
             String strResourceType, int nIdWorkflow )
     {
         try

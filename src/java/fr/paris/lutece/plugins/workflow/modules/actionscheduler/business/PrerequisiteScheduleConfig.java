@@ -38,8 +38,8 @@ import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
 
-import javax.validation.constraints.AssertTrue;
-import javax.validation.constraints.Min;
+import jakarta.validation.constraints.AssertTrue;
+import jakarta.validation.constraints.Min;
 
 import org.apache.commons.lang3.StringUtils;
 
@@ -72,15 +72,15 @@ public class PrerequisiteScheduleConfig extends DefaultPrerequisiteConfig
     private static final long serialVersionUID = 7940081517098908001L;
 
     private String _strScheduleMode;
-    @Min( 0 )
+    @Min( value = 0, message = "#i18n{module.workflow.actionscheduler.validation.delay_negative}" )
     private int _nDelayDays;
-    @Min( 0 )
+    @Min( value = 0, message = "#i18n{module.workflow.actionscheduler.validation.delay_negative}" )
     private int _nDelayHours;
-    @Min( 0 )
+    @Min( value = 0, message = "#i18n{module.workflow.actionscheduler.validation.delay_negative}" )
     private int _nDelayMinutes;
     private String _strExecutionTime;
     private String _strFixedDate;
-    @Min( 0 )
+    @Min( value = 0, message = "#i18n{module.workflow.actionscheduler.validation.delay_negative}" )
     private int _nCycleDays;
     private String _strProvider;
     private String _strDateMarker;
@@ -533,7 +533,7 @@ public class PrerequisiteScheduleConfig extends DefaultPrerequisiteConfig
      *
      * @return true if the configuration is usable
      */
-    @AssertTrue( message = "Invalid schedule configuration : check the mode, the delay, the date and the time fields" )
+    @AssertTrue( message = "#i18n{module.workflow.actionscheduler.validation.schedule_inconsistent}" )
     public boolean isConsistent( )
     {
         ScheduleMode mode = getScheduleModeValue( );

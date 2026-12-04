@@ -40,22 +40,25 @@ import java.util.Locale;
 import java.util.List;
 import java.util.Map;
 
-import javax.inject.Inject;
-import javax.servlet.http.HttpServletRequest;
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.inject.Inject;
+import jakarta.inject.Named;
+import jakarta.servlet.http.HttpServletRequest;
 
 import org.apache.commons.lang3.StringUtils;
 
 import fr.paris.lutece.plugins.workflow.modules.actionscheduler.business.PrerequisiteScheduleConfig;
-import fr.paris.lutece.plugins.workflow.modules.actionscheduler.business.PrerequisiteScheduleConfigDAO;
 import fr.paris.lutece.plugins.workflow.modules.actionscheduler.business.PrerequisiteScheduleResource;
 import fr.paris.lutece.plugins.workflow.modules.actionscheduler.business.ScheduleBase;
 import fr.paris.lutece.plugins.workflow.modules.actionscheduler.business.ScheduleDirection;
 import fr.paris.lutece.plugins.workflow.modules.actionscheduler.business.ScheduleMode;
-import fr.paris.lutece.plugins.workflow.service.prerequisite.IPrerequisiteConfigListener;
 import fr.paris.lutece.plugins.workflowcore.business.action.Action;
 import fr.paris.lutece.plugins.workflowcore.business.prerequisite.IPrerequisiteConfig;
+import fr.paris.lutece.plugins.workflowcore.business.resource.ResourceHistory;
 import fr.paris.lutece.plugins.workflowcore.business.resource.ResourceWorkflow;
 import fr.paris.lutece.plugins.workflowcore.service.action.IActionService;
+import fr.paris.lutece.plugins.workflowcore.service.prerequisite.IAutomaticActionPrerequisiteService;
+import fr.paris.lutece.plugins.workflowcore.service.resource.IResourceHistoryService;
 import fr.paris.lutece.plugins.workflowcore.service.resource.IResourceWorkflowService;
 import fr.paris.lutece.portal.service.i18n.I18nService;
 import fr.paris.lutece.portal.service.template.AppTemplateService;
@@ -73,11 +76,13 @@ import fr.paris.lutece.util.html.HtmlTemplate;
  *
  * Once satisfied, a planned execution is marked as triggered and never lets the action through again : an action
  * looping on its own state is thereby performed once per stay of the resource in the state. A planned execution stops
- * being valid when the resource changes state : it is then dropped by {@link PrerequisiteScheduleResourceService} as a
- * listener of the resources, or by the
+ * being valid when the resource changes state : it is then dropped by {@link PrerequisiteScheduleResourceService}, which
+ * observes the events the workflow fires after each action, or by the
  * {@link fr.paris.lutece.plugins.workflow.modules.actionscheduler.daemon.PrerequisiteScheduleCleanerDaemon}.
  */
-public class PrerequisiteScheduleService implements IPrerequisiteConfigListener
+@ApplicationScoped
+@Named( PrerequisiteScheduleService.BEAN_NAME )
+public class PrerequisiteScheduleService implements IAutomaticActionPrerequisiteService
 {
     /**
      * The name of the bean of this service
@@ -90,9 +95,9 @@ public class PrerequisiteScheduleService implements IPrerequisiteConfigListener
     public static final String PREREQUISITE_TITLE_I18N = "module.workflow.actionscheduler.prerequisite_title";
 
     /**
-     * The name of the bean of the DAO of the configuration
+     * The name of the bean the workflow plugin stores the configuration through
      */
-    public static final String PREREQUISITE_CONFIG_DAO_BEAN_NAME = PrerequisiteScheduleConfigDAO.BEAN_NAME;
+    public static final String PREREQUISITE_CONFIG_DAO_BEAN_NAME = PrerequisiteScheduleConfigService.BEAN_NAME;
 
     private static final String TEMPLATE_SCHEDULE_PREREQUISITE_CONFIG = "admin/plugins/workflow/modules/actionscheduler/prerequisite_schedule_config.html";
     private static final String PARAMETER_ID_PREREQUISITE = "id_prerequisite";
@@ -112,6 +117,9 @@ public class PrerequisiteScheduleService implements IPrerequisiteConfigListener
 
     @Inject
     private IResourceWorkflowService _resourceWorkflowService;
+
+    @Inject
+    private IResourceHistoryService _resourceHistoryService;
 
     @Inject
     private PrerequisiteScheduleResourceService _scheduleResourceService;
@@ -248,13 +256,22 @@ public class PrerequisiteScheduleService implements IPrerequisiteConfigListener
      * select would show its first provider as chosen while the configuration holds none, and the markers — which follow
      * the provider of the configuration — would look empty for no reason.
      *
+     * Without any provider the list is empty, not reduced to that empty entry : the form then tells the administrator
+     * that no provider is declared instead of offering a mandatory choice with nothing to choose.
+     *
      * @param mapProviders
      *            the providers, keyed by their complete id
-     * @return the list of providers
+     * @return the list of providers, empty when there is none
      */
     private ReferenceList getProvidersReferenceList( Map<String, String> mapProviders )
     {
         ReferenceList listProviders = new ReferenceList( );
+
+        if ( mapProviders.isEmpty( ) )
+        {
+            return listProviders;
+        }
+
         listProviders.addItem( StringUtils.EMPTY, StringUtils.EMPTY );
 
         for ( Map.Entry<String, String> entry : mapProviders.entrySet( ) )
@@ -368,6 +385,11 @@ public class PrerequisiteScheduleService implements IPrerequisiteConfigListener
 
     /**
      * {@inheritDoc}
+     *
+     * On the first evaluation of the prerequisite for a resource, the execution is planned and the action waits for it;
+     * nothing is let through when the configuration produces no date, or when a concurrent evaluation has already planned
+     * and triggered the execution. Once its date has passed, the planned execution is claimed as triggered : only the
+     * evaluation that wins the claim lets the action through.
      */
     @Override
     public boolean canActionBePerformed( int nIdResource, String strResourceType, IPrerequisiteConfig config, int nIdAction )
@@ -399,10 +421,8 @@ public class PrerequisiteScheduleService implements IPrerequisiteConfigListener
 
         if ( schedule == null )
         {
-            // First evaluation of this prerequisite for this resource : plan the execution and wait for it
             schedule = planExecution( scheduleConfig, nIdResource, strResourceType, nIdWorkflow );
 
-            // nothing to execute, or a concurrent evaluation has already planned and triggered it
             if ( schedule == null || schedule.isTriggered( ) )
             {
                 return false;
@@ -418,9 +438,7 @@ public class PrerequisiteScheduleService implements IPrerequisiteConfigListener
             return false;
         }
 
-        _scheduleResourceService.markAsTriggered( schedule );
-
-        return true;
+        return _scheduleResourceService.markAsTriggered( schedule );
     }
 
     /**
@@ -518,11 +536,10 @@ public class PrerequisiteScheduleService implements IPrerequisiteConfigListener
     /**
      * The moment the resource entered the state the action leaves, which the delays count from.
      *
-     * The date is carried by the resource itself : the DAO stamps it when the resource enters the workflow and whenever
-     * an update changes its state, so reading it costs nothing here — the resource has already been loaded.
-     *
-     * It is null on the resources that entered the workflow before the column existed. The delay then counts from now,
-     * which is the first moment the prerequisite could observe them, exactly as it did before.
+     * It is the date of the last line of the history of the resource : the action that brought the resource into its
+     * state, as the duration prerequisite of the workflow plugin reads it. A resource with no history has not left its
+     * initial state through an action : the delay then counts from now, which is the first moment the prerequisite
+     * could observe it.
      *
      * Counting from this date rather than from the first observation matters : the prerequisites are evaluated by a
      * daemon, so a first observation lands anywhere within its interval after the arrival, and every delay would be
@@ -534,9 +551,10 @@ public class PrerequisiteScheduleService implements IPrerequisiteConfigListener
      */
     private LocalDateTime getStateArrivalDate( ResourceWorkflow resourceWorkflow )
     {
-        Timestamp dateLastStatusUpdate = resourceWorkflow.getLastStatusUpdateDate( );
+        ResourceHistory lastHistory = _resourceHistoryService.getLastHistoryResource( resourceWorkflow.getIdResource( ), resourceWorkflow.getResourceType( ),
+                resourceWorkflow.getWorkflow( ).getId( ) );
 
-        return dateLastStatusUpdate == null ? LocalDateTime.now( ) : dateLastStatusUpdate.toLocalDateTime( );
+        return lastHistory == null || lastHistory.getCreationDate( ) == null ? LocalDateTime.now( ) : lastHistory.getCreationDate( ).toLocalDateTime( );
     }
 
     /**
@@ -567,6 +585,9 @@ public class PrerequisiteScheduleService implements IPrerequisiteConfigListener
      * Plan the execution of the action on a resource, from the current date. Does nothing when the resource is not in
      * the workflow yet, or when the configuration cannot produce an execution date.
      *
+     * The prerequisite may be evaluated at the same time by the daemon and by a request : the execution planned by the
+     * evaluation that came first is then kept, and returned.
+     *
      * @param config
      *            the configuration of the prerequisite
      * @param nIdResource
@@ -583,7 +604,6 @@ public class PrerequisiteScheduleService implements IPrerequisiteConfigListener
 
         if ( resourceWorkflow == null || resourceWorkflow.getState( ) == null )
         {
-            // The resource is not in the workflow yet : nothing to plan
             return null;
         }
 
@@ -609,17 +629,8 @@ public class PrerequisiteScheduleService implements IPrerequisiteConfigListener
         schedule.setFirstTestDate( Timestamp.valueOf( firstTestDate ) );
         schedule.setScheduleDate( Timestamp.valueOf( executionDate ) );
 
-        try
+        if ( !_scheduleResourceService.createScheduleIfAbsent( schedule ) )
         {
-            _scheduleResourceService.createSchedule( schedule );
-        }
-        catch( Exception e )
-        {
-            // The prerequisite may be evaluated at the same time by the daemon and by a request : in that case the
-            // execution is already planned, and the planned execution of the concurrent evaluation is the right one
-            AppLogService.error( "Schedule prerequisite {} : unable to plan the execution for resource {} of type {}", config.getIdPrerequisite( ),
-                    nIdResource, strResourceType, e );
-
             return _scheduleResourceService.findSchedule( config.getIdPrerequisite( ), nIdResource, strResourceType );
         }
 
@@ -627,12 +638,14 @@ public class PrerequisiteScheduleService implements IPrerequisiteConfigListener
     }
 
     /**
-     * {@inheritDoc}
+     * Called by {@link PrerequisiteScheduleConfigService} once the configuration of a prerequisite has been updated.
      *
      * The executions already planned keep the date computed with the previous configuration, unless the administrator
      * asked for their recomputation in the configuration form.
+     *
+     * @param config
+     *            the configuration just stored
      */
-    @Override
     public void onConfigurationUpdated( IPrerequisiteConfig config )
     {
         if ( !( config instanceof PrerequisiteScheduleConfig ) )
@@ -649,11 +662,12 @@ public class PrerequisiteScheduleService implements IPrerequisiteConfigListener
     }
 
     /**
-     * {@inheritDoc}
+     * Called by {@link PrerequisiteScheduleConfigService} once the configuration of a prerequisite has been removed :
+     * drops the executions planned for it.
      *
-     * Drops the executions planned for the removed prerequisite.
+     * @param nIdPrerequisite
+     *            the id of the removed prerequisite
      */
-    @Override
     public void onConfigurationRemoved( int nIdPrerequisite )
     {
         _scheduleResourceService.removeSchedulesByPrerequisite( nIdPrerequisite );

@@ -38,6 +38,8 @@ import java.time.LocalDateTime;
 
 import fr.paris.lutece.plugins.workflow.utils.WorkflowUtils;
 import fr.paris.lutece.test.LuteceTestCase;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Test;
 import fr.paris.lutece.util.sql.DAOUtil;
 
 public class PrerequisiteScheduleResourceDaoTest extends LuteceTestCase
@@ -52,6 +54,7 @@ public class PrerequisiteScheduleResourceDaoTest extends LuteceTestCase
 
     private PrerequisiteScheduleResourceDAO _dao = new PrerequisiteScheduleResourceDAO( );
 
+    @AfterEach
     @Override
     protected void tearDown( ) throws Exception
     {
@@ -60,6 +63,25 @@ public class PrerequisiteScheduleResourceDaoTest extends LuteceTestCase
         super.tearDown( );
     }
 
+    /**
+     * A planned execution is created only once, and triggered only once
+     */
+    @Test
+    public void testCreateIfAbsentAndTriggerOnce( )
+    {
+        LocalDateTime now = LocalDateTime.now( ).withNano( 0 );
+
+        assertTrue( _dao.insertIfAbsent( newResource( ID_RESOURCE, now, now.plusHours( 1 ) ) ) );
+        assertFalse( _dao.insertIfAbsent( newResource( ID_RESOURCE, now, now.plusHours( 2 ) ) ) );
+        assertEquals( Timestamp.valueOf( now.plusHours( 1 ) ), _dao.findByPrimaryKey( ID_PREREQUISITE, ID_RESOURCE, RESOURCE_TYPE ).getScheduleDate( ) );
+
+        assertTrue( _dao.markAsTriggered( ID_PREREQUISITE, ID_RESOURCE, RESOURCE_TYPE ) );
+        assertFalse( _dao.markAsTriggered( ID_PREREQUISITE, ID_RESOURCE, RESOURCE_TYPE ) );
+        assertTrue( _dao.findByPrimaryKey( ID_PREREQUISITE, ID_RESOURCE, RESOURCE_TYPE ).isTriggered( ) );
+        assertFalse( _dao.markAsTriggered( ID_PREREQUISITE, ID_OTHER_RESOURCE, RESOURCE_TYPE ) );
+    }
+
+    @Test
     public void testCRUD( )
     {
         LocalDateTime now = LocalDateTime.now( ).withNano( 0 );
@@ -91,6 +113,7 @@ public class PrerequisiteScheduleResourceDaoTest extends LuteceTestCase
         assertNull( _dao.findByPrimaryKey( ID_PREREQUISITE, ID_RESOURCE, RESOURCE_TYPE ) );
     }
 
+    @Test
     public void testSelectAndDeleteByPrerequisite( )
     {
         LocalDateTime now = LocalDateTime.now( ).withNano( 0 );
@@ -105,6 +128,7 @@ public class PrerequisiteScheduleResourceDaoTest extends LuteceTestCase
         assertTrue( _dao.selectByPrerequisite( ID_PREREQUISITE ).isEmpty( ) );
     }
 
+    @Test
     public void testDeleteObsoleteKeepsOnlyTheSchedulesOfTheCurrentState( )
     {
         LocalDateTime now = LocalDateTime.now( ).withNano( 0 );

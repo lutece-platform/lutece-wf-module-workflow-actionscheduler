@@ -18,17 +18,17 @@
 	<@row>
 		<@columns md=4>
 			<@formGroup formStyle='fullwidth' labelFor='delayDays' labelKey='#i18n{module.workflow.actionscheduler.prerequisite_schedule_config.delay_days}' >
-				<@input type='number' name='delayDays' id='delayDays' value='${config.delayDays}' />
+				<@input type='number' name='delayDays' id='delayDays' value='${config.delayDays?c}' />
 			</@formGroup>
 		</@columns>
 		<@columns md=4>
 			<@formGroup formStyle='fullwidth' labelFor='delayHours' labelKey='#i18n{module.workflow.actionscheduler.prerequisite_schedule_config.delay_hours}' >
-				<@input type='number' name='delayHours' id='delayHours' value='${config.delayHours}' />
+				<@input type='number' name='delayHours' id='delayHours' value='${config.delayHours?c}' />
 			</@formGroup>
 		</@columns>
 		<@columns md=4>
 			<@formGroup formStyle='fullwidth' labelFor='delayMinutes' labelKey='#i18n{module.workflow.actionscheduler.prerequisite_schedule_config.delay_minutes}' >
-				<@input type='number' name='delayMinutes' id='delayMinutes' value='${config.delayMinutes}' />
+				<@input type='number' name='delayMinutes' id='delayMinutes' value='${config.delayMinutes?c}' />
 			</@formGroup>
 		</@columns>
 	</@row>
@@ -37,7 +37,7 @@
 	<@row>
 		<@columns md=6>
 			<@formGroup formStyle='fullwidth' labelFor='delayDaysAtTime' labelKey='#i18n{module.workflow.actionscheduler.prerequisite_schedule_config.delay_days}' >
-				<@input type='number' name='delayDays' id='delayDaysAtTime' value='${config.delayDays}' />
+				<@input type='number' name='delayDays' id='delayDaysAtTime' value='${config.delayDays?c}' />
 			</@formGroup>
 		</@columns>
 		<@columns md=6>
@@ -102,7 +102,7 @@
 			</@columns>
 			<@columns md=6>
 				<@formGroup formStyle='fullwidth' labelFor='delayDaysProvider' labelKey='#i18n{module.workflow.actionscheduler.prerequisite_schedule_config.delay_days}' >
-					<@input type='number' name='delayDays' id='delayDaysProvider' value='${config.delayDays}' />
+					<@input type='number' name='delayDays' id='delayDaysProvider' value='${config.delayDays?c}' />
 				</@formGroup>
 			</@columns>
 		</@row>
@@ -114,7 +114,7 @@
 	</div>
 	<div class="schedule-field" data-schedule-modes="PROVIDER_DATE PROVIDER_DATE_AT_TIME">
 		<@formGroup helpKey='#i18n{module.workflow.actionscheduler.prerequisite_schedule_config.refresh_on_evaluation_help}'>
-			<@checkBox name='refreshOnEvaluation' id='refreshOnEvaluation' value='true' checked=config.refreshOnEvaluation!false labelKey='#i18n{module.workflow.actionscheduler.prerequisite_schedule_config.refresh_on_evaluation}' />
+			<@checkBox name='refreshOnEvaluation' id='refreshOnEvaluation' orientation='switch' value='true' checked=config.refreshOnEvaluation!false labelKey='#i18n{module.workflow.actionscheduler.prerequisite_schedule_config.refresh_on_evaluation}' />
 		</@formGroup>
 	</div>
 <#else>
@@ -122,14 +122,14 @@
 		<@alert color='warning'>#i18n{module.workflow.actionscheduler.prerequisite_schedule_config.no_provider}</@alert>
 	</div>
 </#if>
-<#if scheduled_count?? && scheduled_count &gt; 0>
+<#if scheduled_count?? && scheduled_count gt 0>
 	<@fieldSet legend='#i18n{module.workflow.actionscheduler.prerequisite_schedule_config.planned_executions}'>
 		<@alert color='info'>#i18n{module.workflow.actionscheduler.prerequisite_schedule_config.planned_executions_help} : ${scheduled_count}</@alert>
 		<@formGroup>
-			<@checkBox name='recomputeSchedules' id='recomputeSchedules' value='true' labelKey='#i18n{module.workflow.actionscheduler.prerequisite_schedule_config.recompute_schedules}' />
+			<@checkBox name='recomputeSchedules' id='recomputeSchedules' orientation='switch' value='true' labelKey='#i18n{module.workflow.actionscheduler.prerequisite_schedule_config.recompute_schedules}' />
 		</@formGroup>
 		<@formGroup helpKey='#i18n{module.workflow.actionscheduler.prerequisite_schedule_config.delete_expired_schedules_help}'>
-			<@checkBox name='deleteExpiredSchedules' id='deleteExpiredSchedules' value='true' labelKey='#i18n{module.workflow.actionscheduler.prerequisite_schedule_config.delete_expired_schedules}' />
+			<@checkBox name='deleteExpiredSchedules' id='deleteExpiredSchedules' orientation='switch' value='true' labelKey='#i18n{module.workflow.actionscheduler.prerequisite_schedule_config.delete_expired_schedules}' />
 		</@formGroup>
 	</@fieldSet>
 </#if>
@@ -144,13 +144,13 @@
 
 	const modesByBase = {
 <#list modes_by_base?keys as baseName>
-		'${baseName?js_string}': [<#list modes_by_base[baseName] as mode>{ code: '${mode.code?js_string}', name: '${mode.name?js_string}' }<#sep>, </#list>]<#sep>,
+		'${baseName?js_string?no_esc}': [<#list modes_by_base[baseName] as mode>{ code: '${mode.code?js_string?no_esc}', name: '${mode.name?js_string?no_esc}' }<#sep>, </#list>]<#sep>,
 </#list>
 	};
 
 	const markersByProvider = {
 <#list markers_by_provider?keys as providerId>
-		'${providerId?js_string}': [<#list markers_by_provider[providerId] as marker>{ code: '${marker.code?js_string}', name: '${marker.name?js_string}' }<#sep>, </#list>]<#sep>,
+		'${providerId?js_string?no_esc}': [<#list markers_by_provider[providerId] as marker>{ code: '${marker.code?js_string?no_esc}', name: '${marker.name?js_string?no_esc}' }<#sep>, </#list>]<#sep>,
 </#list>
 	};
 

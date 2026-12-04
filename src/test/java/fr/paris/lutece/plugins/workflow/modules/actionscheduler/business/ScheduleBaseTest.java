@@ -34,9 +34,11 @@
 package fr.paris.lutece.plugins.workflow.modules.actionscheduler.business;
 
 import fr.paris.lutece.test.LuteceTestCase;
+import org.junit.jupiter.api.Test;
 
 public class ScheduleBaseTest extends LuteceTestCase
 {
+    @Test
     public void testEveryImplementedModeBelongsToABase( )
     {
         for ( ScheduleMode mode : ScheduleMode.getImplementedModes( ) )
@@ -45,6 +47,7 @@ public class ScheduleBaseTest extends LuteceTestCase
         }
     }
 
+    @Test
     public void testTheBaseOfEachMode( )
     {
         assertEquals( ScheduleBase.STATE_ARRIVAL, ScheduleBase.fromMode( ScheduleMode.DELAY ) );
@@ -53,11 +56,13 @@ public class ScheduleBaseTest extends LuteceTestCase
         assertEquals( ScheduleBase.FIXED, ScheduleBase.fromMode( ScheduleMode.FIXED_DATE ) );
     }
 
+    @Test
     public void testAnUnsetModeFallsOnTheFirstBase( )
     {
         assertEquals( ScheduleBase.STATE_ARRIVAL, ScheduleBase.fromMode( null ) );
     }
 
+    @Test
     public void testAModeThatCannotBeSelectedIsNotOffered( )
     {
         assertFalse( ScheduleMode.CYCLIC.isImplemented( ) );

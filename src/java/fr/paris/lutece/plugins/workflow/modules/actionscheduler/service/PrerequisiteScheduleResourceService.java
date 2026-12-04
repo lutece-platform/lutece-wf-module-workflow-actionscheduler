@@ -35,24 +35,32 @@ package fr.paris.lutece.plugins.workflow.modules.actionscheduler.service;
 
 import java.util.List;
 
-import javax.inject.Inject;
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.enterprise.event.Observes;
+import jakarta.inject.Inject;
+import jakarta.inject.Named;
 
 import fr.paris.lutece.plugins.workflow.modules.actionscheduler.business.IPrerequisiteScheduleResourceDAO;
 import fr.paris.lutece.plugins.workflow.modules.actionscheduler.business.PrerequisiteScheduleResource;
-import fr.paris.lutece.plugins.workflow.service.resource.IWorkflowResourceListener;
-import fr.paris.lutece.plugins.workflowcore.business.resource.ResourceWorkflow;
-import fr.paris.lutece.plugins.workflowcore.service.resource.IResourceWorkflowService;
+import fr.paris.lutece.plugins.workflowcore.service.event.ResourceDeletionStartedEvent;
+import fr.paris.lutece.portal.business.event.ResourceEvent;
+import fr.paris.lutece.portal.service.event.EventAction;
+import fr.paris.lutece.portal.service.event.Type;
 
 /**
  * Access to the planned executions of the schedule prerequisite, through the cache.
  *
- * As a {@link IWorkflowResourceListener}, keeps the planned executions in line with what happens to the resources :
- * an execution planned while the resource was in another state is obsolete and dropped. The execution planned for the
- * action that has just been performed is kept, marked as triggered, so that an action looping on its own state is not
- * performed again until the resource leaves the state. The states changed without performing an action are caught up
- * by the {@link fr.paris.lutece.plugins.workflow.modules.actionscheduler.daemon.PrerequisiteScheduleCleanerDaemon}.
+ * Observes the events of the resources to keep the planned executions in line with them : the core fires a
+ * {@link ResourceEvent} of type {@link EventAction#UPDATE} after each workflow action, and the archiving task of the
+ * workflow plugin a {@link ResourceDeletionStartedEvent} before it deletes a resource. An execution planned while the
+ * resource was in another state is obsolete and dropped. The execution planned in the current state is kept, triggered
+ * or not, so that an action looping on its own state is not performed again until the resource leaves the state. The
+ * states changed without such an event are caught up by the
+ * {@link fr.paris.lutece.plugins.workflow.modules.actionscheduler.daemon.PrerequisiteScheduleCleanerDaemon}.
  */
-public class PrerequisiteScheduleResourceService implements IWorkflowResourceListener
+@ApplicationScoped
+@Named( PrerequisiteScheduleResourceService.BEAN_NAME )
+public class PrerequisiteScheduleResourceService
 {
     /**
      * The name of the bean of this service
@@ -64,9 +72,6 @@ public class PrerequisiteScheduleResourceService implements IWorkflowResourceLis
 
     @Inject
     private PrerequisiteScheduleResourceCacheService _cacheService;
-
-    @Inject
-    private IResourceWorkflowService _resourceWorkflowService;
 
     /**
      * Find the planned execution of a prerequisite for a resource
@@ -109,6 +114,26 @@ public class PrerequisiteScheduleResourceService implements IWorkflowResourceLis
     }
 
     /**
+     * Plan an execution, unless the resource already has one for the prerequisite : a concurrent evaluation may have
+     * planned it in the meantime
+     *
+     * @param resource
+     *            the planned execution
+     * @return true if the execution has been planned by this call, false if the resource already had one
+     */
+    public boolean createScheduleIfAbsent( PrerequisiteScheduleResource resource )
+    {
+        if ( !_dao.insertIfAbsent( resource ) )
+        {
+            return false;
+        }
+
+        _cacheService.put( resource );
+
+        return true;
+    }
+
+    /**
      * Update a planned execution
      *
      * @param resource
@@ -138,15 +163,21 @@ public class PrerequisiteScheduleResourceService implements IWorkflowResourceLis
 
     /**
      * Mark a planned execution as triggered : its prerequisite has been satisfied, and must not let the action through
-     * again while the resource stays in the state
+     * again while the resource stays in the state. The flag is claimed by the update itself, so that of two concurrent
+     * evaluations only one lets the action through.
      *
      * @param resource
      *            the planned execution
+     * @return true if this call has triggered the planned execution, false if a concurrent evaluation had already
+     *         triggered it
      */
-    public void markAsTriggered( PrerequisiteScheduleResource resource )
+    public boolean markAsTriggered( PrerequisiteScheduleResource resource )
     {
+        boolean bTriggered = _dao.markAsTriggered( resource.getIdPrerequisite( ), resource.getIdResource( ), resource.getResourceType( ) );
         resource.setTriggered( true );
-        updateSchedule( resource );
+        _cacheService.put( resource );
+
+        return bTriggered;
     }
 
     /**
@@ -202,43 +233,55 @@ public class PrerequisiteScheduleResourceService implements IWorkflowResourceLis
     }
 
     /**
-     * {@inheritDoc}
+     * Drops the executions planned while the resource was in another state, once a workflow action has been performed
+     * on it : the delay of an action counts from the moment the resource enters the state, so it starts over on each
+     * state change. The executions planned in the current state are kept, triggered ones included, so that an action
+     * looping on its own state is not performed on every pass of the daemon.
      *
-     * Drops the executions planned while the resource was in another state : the delay of an action counts from the
-     * moment the resource enters the state, so it starts over on each state change. The executions planned in the
-     * current state are kept, triggered ones included, so that an action looping on its own state is not performed on
-     * every pass of the daemon.
+     * @param event
+     *            the event the core fires after a workflow action, and the plugins after an update of their resources
      */
-    @Override
-    public void onActionPerformed( int nIdResource, String strResourceType, int nIdWorkflow, int nIdAction )
+    public void onResourceUpdated( @Observes @Type( EventAction.UPDATE ) ResourceEvent event )
     {
-        ResourceWorkflow resourceWorkflow = _resourceWorkflowService.findByPrimaryKey( nIdResource, strResourceType, nIdWorkflow );
-
-        if ( resourceWorkflow != null && resourceWorkflow.getState( ) != null )
-        {
-            _dao.deleteByResourceAndStateNot( nIdResource, strResourceType, nIdWorkflow, resourceWorkflow.getState( ).getId( ) );
-        }
-
-        _cacheService.resetCache( );
+        ResourceEvents.forEachResource( event, ( nIdResource, strResourceType ) -> {
+            _dao.deleteObsoleteByResource( nIdResource, strResourceType );
+            _cacheService.resetCache( );
+        } );
     }
 
     /**
-     * {@inheritDoc}
+     * Drops the executions planned for a removed resource
+     *
+     * @param event
+     *            the event a plugin fires when it removes one of its resources
      */
-    @Override
-    public void onResourceRemoved( int nIdResource, String strResourceType, int nIdWorkflow )
+    public void onResourceRemoved( @Observes @Type( EventAction.REMOVE ) ResourceEvent event )
     {
-        _dao.deleteByResource( nIdResource, strResourceType, nIdWorkflow );
-        _cacheService.resetCache( );
+        ResourceEvents.forEachResource( event, this::removeSchedulesOfResource );
     }
 
     /**
-     * {@inheritDoc}
+     * Drops the executions planned for a resource the archiving task of the workflow is about to delete
+     *
+     * @param event
+     *            the event fired before the deletion
      */
-    @Override
-    public void onResourcesRemoved( List<Integer> listIdResource, String strResourceType, int nIdWorkflow )
+    public void onResourceDeletionStarted( @Observes ResourceDeletionStartedEvent event )
     {
-        _dao.deleteByResourceList( listIdResource, strResourceType, nIdWorkflow );
+        ResourceEvents.forEachResource( event, this::removeSchedulesOfResource );
+    }
+
+    /**
+     * Drop every execution planned for a resource
+     *
+     * @param nIdResource
+     *            the id of the resource
+     * @param strResourceType
+     *            the type of the resource
+     */
+    private void removeSchedulesOfResource( int nIdResource, String strResourceType )
+    {
+        _dao.deleteByResource( nIdResource, strResourceType );
         _cacheService.resetCache( );
     }
 }

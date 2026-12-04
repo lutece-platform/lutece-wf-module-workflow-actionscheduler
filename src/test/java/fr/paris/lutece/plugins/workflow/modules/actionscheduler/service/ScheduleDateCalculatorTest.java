@@ -39,12 +39,14 @@ import fr.paris.lutece.plugins.workflow.modules.actionscheduler.business.Prerequ
 import fr.paris.lutece.plugins.workflow.modules.actionscheduler.business.ScheduleDirection;
 import fr.paris.lutece.plugins.workflow.modules.actionscheduler.business.ScheduleMode;
 import fr.paris.lutece.test.LuteceTestCase;
+import org.junit.jupiter.api.Test;
 
 public class ScheduleDateCalculatorTest extends LuteceTestCase
 {
     private static final LocalDateTime FIRST_TEST_DATE = LocalDateTime.of( 2026, 1, 10, 8, 0 );
     private static final LocalDateTime REFERENCE_DATE = LocalDateTime.of( 2026, 3, 20, 10, 0 );
 
+    @Test
     public void testDelay( )
     {
         PrerequisiteScheduleConfig config = newConfig( ScheduleMode.DELAY );
@@ -54,6 +56,7 @@ public class ScheduleDateCalculatorTest extends LuteceTestCase
         assertEquals( LocalDateTime.of( 2026, 1, 12, 11, 0 ), ScheduleDateCalculator.computeExecutionDate( config, FIRST_TEST_DATE ) );
     }
 
+    @Test
     public void testDelayWithMinutes( )
     {
         PrerequisiteScheduleConfig config = newConfig( ScheduleMode.DELAY );
@@ -64,6 +67,7 @@ public class ScheduleDateCalculatorTest extends LuteceTestCase
         assertEquals( LocalDateTime.of( 2026, 1, 11, 10, 45 ), ScheduleDateCalculator.computeExecutionDate( config, FIRST_TEST_DATE ) );
     }
 
+    @Test
     public void testDelayOfMinutesOnly( )
     {
         PrerequisiteScheduleConfig config = newConfig( ScheduleMode.DELAY );
@@ -72,6 +76,7 @@ public class ScheduleDateCalculatorTest extends LuteceTestCase
         assertEquals( LocalDateTime.of( 2026, 1, 10, 9, 30 ), ScheduleDateCalculator.computeExecutionDate( config, FIRST_TEST_DATE ) );
     }
 
+    @Test
     public void testDelayWithoutDelayIsImmediate( )
     {
         PrerequisiteScheduleConfig config = newConfig( ScheduleMode.DELAY );
@@ -79,6 +84,7 @@ public class ScheduleDateCalculatorTest extends LuteceTestCase
         assertEquals( FIRST_TEST_DATE, ScheduleDateCalculator.computeExecutionDate( config, FIRST_TEST_DATE ) );
     }
 
+    @Test
     public void testDelayAtTime( )
     {
         PrerequisiteScheduleConfig config = newConfig( ScheduleMode.DELAY_AT_TIME );
@@ -88,6 +94,7 @@ public class ScheduleDateCalculatorTest extends LuteceTestCase
         assertEquals( LocalDateTime.of( 2026, 1, 11, 9, 30 ), ScheduleDateCalculator.computeExecutionDate( config, FIRST_TEST_DATE ) );
     }
 
+    @Test
     public void testDelayAtTimeSameDayWhenTimeIsNotPassedYet( )
     {
         PrerequisiteScheduleConfig config = newConfig( ScheduleMode.DELAY_AT_TIME );
@@ -96,6 +103,7 @@ public class ScheduleDateCalculatorTest extends LuteceTestCase
         assertEquals( LocalDateTime.of( 2026, 1, 10, 9, 0 ), ScheduleDateCalculator.computeExecutionDate( config, FIRST_TEST_DATE ) );
     }
 
+    @Test
     public void testDelayAtTimeNextDayWhenTimeIsAlreadyPassed( )
     {
         PrerequisiteScheduleConfig config = newConfig( ScheduleMode.DELAY_AT_TIME );
@@ -104,6 +112,7 @@ public class ScheduleDateCalculatorTest extends LuteceTestCase
         assertEquals( LocalDateTime.of( 2026, 1, 11, 7, 0 ), ScheduleDateCalculator.computeExecutionDate( config, FIRST_TEST_DATE ) );
     }
 
+    @Test
     public void testFixedDateWithTime( )
     {
         PrerequisiteScheduleConfig config = newConfig( ScheduleMode.FIXED_DATE );
@@ -113,6 +122,7 @@ public class ScheduleDateCalculatorTest extends LuteceTestCase
         assertEquals( LocalDateTime.of( 2026, 3, 15, 14, 45 ), ScheduleDateCalculator.computeExecutionDate( config, FIRST_TEST_DATE ) );
     }
 
+    @Test
     public void testFixedDateWithoutTimeIsMidnight( )
     {
         PrerequisiteScheduleConfig config = newConfig( ScheduleMode.FIXED_DATE );
@@ -121,6 +131,7 @@ public class ScheduleDateCalculatorTest extends LuteceTestCase
         assertEquals( LocalDateTime.of( 2026, 3, 15, 0, 0 ), ScheduleDateCalculator.computeExecutionDate( config, FIRST_TEST_DATE ) );
     }
 
+    @Test
     public void testFixedDateInThePastIsKept( )
     {
         PrerequisiteScheduleConfig config = newConfig( ScheduleMode.FIXED_DATE );
@@ -129,11 +140,13 @@ public class ScheduleDateCalculatorTest extends LuteceTestCase
         assertEquals( LocalDateTime.of( 2020, 1, 1, 0, 0 ), ScheduleDateCalculator.computeExecutionDate( config, FIRST_TEST_DATE ) );
     }
 
+    @Test
     public void testNoModeGivesNoDate( )
     {
         assertNull( ScheduleDateCalculator.computeExecutionDate( new PrerequisiteScheduleConfig( ), FIRST_TEST_DATE ) );
     }
 
+    @Test
     public void testUnknownModeGivesNoDate( )
     {
         PrerequisiteScheduleConfig config = new PrerequisiteScheduleConfig( );
@@ -142,6 +155,7 @@ public class ScheduleDateCalculatorTest extends LuteceTestCase
         assertNull( ScheduleDateCalculator.computeExecutionDate( config, FIRST_TEST_DATE ) );
     }
 
+    @Test
     public void testNotImplementedModeGivesNoDate( )
     {
         PrerequisiteScheduleConfig config = newConfig( ScheduleMode.CYCLIC );
@@ -151,6 +165,7 @@ public class ScheduleDateCalculatorTest extends LuteceTestCase
         assertNull( ScheduleDateCalculator.computeExecutionDate( config, FIRST_TEST_DATE ) );
     }
 
+    @Test
     public void testMalformedTimeGivesNoDate( )
     {
         PrerequisiteScheduleConfig config = newConfig( ScheduleMode.DELAY_AT_TIME );
@@ -161,6 +176,7 @@ public class ScheduleDateCalculatorTest extends LuteceTestCase
         assertNull( ScheduleDateCalculator.computeExecutionDate( config, FIRST_TEST_DATE ) );
     }
 
+    @Test
     public void testMalformedDateGivesNoDate( )
     {
         PrerequisiteScheduleConfig config = newConfig( ScheduleMode.FIXED_DATE );
@@ -171,6 +187,7 @@ public class ScheduleDateCalculatorTest extends LuteceTestCase
         assertNull( ScheduleDateCalculator.computeExecutionDate( config, FIRST_TEST_DATE ) );
     }
 
+    @Test
     public void testMissingDateGivesNoDate( )
     {
         PrerequisiteScheduleConfig config = newConfig( ScheduleMode.FIXED_DATE );
@@ -179,6 +196,7 @@ public class ScheduleDateCalculatorTest extends LuteceTestCase
         assertNull( ScheduleDateCalculator.computeExecutionDate( config, FIRST_TEST_DATE ) );
     }
 
+    @Test
     public void testNoFirstTestDateGivesNoDate( )
     {
         PrerequisiteScheduleConfig config = newConfig( ScheduleMode.DELAY );
@@ -187,6 +205,7 @@ public class ScheduleDateCalculatorTest extends LuteceTestCase
         assertNull( ScheduleDateCalculator.computeExecutionDate( config, null ) );
     }
 
+    @Test
     public void testImplementedModes( )
     {
         assertTrue( ScheduleMode.getImplementedModes( ).contains( ScheduleMode.DELAY ) );
@@ -197,6 +216,7 @@ public class ScheduleDateCalculatorTest extends LuteceTestCase
         assertFalse( ScheduleMode.getImplementedModes( ).contains( ScheduleMode.CYCLIC ) );
     }
 
+    @Test
     public void testProviderDateBeforeTheReferenceDate( )
     {
         PrerequisiteScheduleConfig config = newProviderDateConfig( ScheduleDirection.BEFORE );
@@ -206,6 +226,7 @@ public class ScheduleDateCalculatorTest extends LuteceTestCase
                 ScheduleDateCalculator.computeExecutionDate( config, FIRST_TEST_DATE, REFERENCE_DATE ) );
     }
 
+    @Test
     public void testProviderDateAfterTheReferenceDate( )
     {
         PrerequisiteScheduleConfig config = newProviderDateConfig( ScheduleDirection.AFTER );
@@ -215,6 +236,7 @@ public class ScheduleDateCalculatorTest extends LuteceTestCase
                 ScheduleDateCalculator.computeExecutionDate( config, FIRST_TEST_DATE, REFERENCE_DATE ) );
     }
 
+    @Test
     public void testProviderDateWithoutDelayIsTheReferenceDate( )
     {
         PrerequisiteScheduleConfig config = newProviderDateConfig( ScheduleDirection.BEFORE );
@@ -222,6 +244,7 @@ public class ScheduleDateCalculatorTest extends LuteceTestCase
         assertEquals( REFERENCE_DATE, ScheduleDateCalculator.computeExecutionDate( config, FIRST_TEST_DATE, REFERENCE_DATE ) );
     }
 
+    @Test
     public void testProviderDateKeepsTheTimeOfTheResource( )
     {
         PrerequisiteScheduleConfig config = newProviderDateConfig( ScheduleDirection.BEFORE );
@@ -233,6 +256,7 @@ public class ScheduleDateCalculatorTest extends LuteceTestCase
                 ScheduleDateCalculator.computeExecutionDate( config, FIRST_TEST_DATE, REFERENCE_DATE ) );
     }
 
+    @Test
     public void testProviderDateAtTimeReplacesTheTimeOfTheResource( )
     {
         PrerequisiteScheduleConfig config = newProviderDateConfig( ScheduleDirection.BEFORE );
@@ -244,6 +268,7 @@ public class ScheduleDateCalculatorTest extends LuteceTestCase
                 ScheduleDateCalculator.computeExecutionDate( config, FIRST_TEST_DATE, REFERENCE_DATE ) );
     }
 
+    @Test
     public void testProviderDateAtTimeNeedsATime( )
     {
         PrerequisiteScheduleConfig config = newProviderDateConfig( ScheduleDirection.BEFORE );
@@ -253,6 +278,7 @@ public class ScheduleDateCalculatorTest extends LuteceTestCase
         assertNull( ScheduleDateCalculator.computeExecutionDate( config, FIRST_TEST_DATE, REFERENCE_DATE ) );
     }
 
+    @Test
     public void testProviderDateWithoutReferenceDateGivesNoDate( )
     {
         PrerequisiteScheduleConfig config = newProviderDateConfig( ScheduleDirection.BEFORE );
@@ -263,6 +289,7 @@ public class ScheduleDateCalculatorTest extends LuteceTestCase
         assertNull( ScheduleDateCalculator.computeExecutionDate( config, FIRST_TEST_DATE ) );
     }
 
+    @Test
     public void testProviderDateNeedsAProviderAMarkerAPatternAndADirection( )
     {
         PrerequisiteScheduleConfig config = newProviderDateConfig( ScheduleDirection.BEFORE );
@@ -289,6 +316,7 @@ public class ScheduleDateCalculatorTest extends LuteceTestCase
         assertFalse( config.isConsistent( ) );
     }
 
+    @Test
     public void testOtherModesIgnoreTheReferenceDate( )
     {
         PrerequisiteScheduleConfig config = newConfig( ScheduleMode.DELAY );
@@ -299,6 +327,7 @@ public class ScheduleDateCalculatorTest extends LuteceTestCase
                 ScheduleDateCalculator.computeExecutionDate( config, FIRST_TEST_DATE, REFERENCE_DATE ) );
     }
 
+    @Test
     public void testDelayCrossesTheEndOfTheYear( )
     {
         PrerequisiteScheduleConfig config = newConfig( ScheduleMode.DELAY );
@@ -307,6 +336,7 @@ public class ScheduleDateCalculatorTest extends LuteceTestCase
         assertEquals( LocalDateTime.of( 2027, 1, 1, 1, 0 ), ScheduleDateCalculator.computeExecutionDate( config, LocalDateTime.of( 2026, 12, 31, 22, 0 ) ) );
     }
 
+    @Test
     public void testDelayReachesTheLeapDay( )
     {
         PrerequisiteScheduleConfig config = newConfig( ScheduleMode.DELAY );
@@ -315,6 +345,7 @@ public class ScheduleDateCalculatorTest extends LuteceTestCase
         assertEquals( LocalDateTime.of( 2028, 2, 29, 10, 0 ), ScheduleDateCalculator.computeExecutionDate( config, LocalDateTime.of( 2028, 2, 28, 10, 0 ) ) );
     }
 
+    @Test
     public void testDelayHoursAndMinutesBeyondTheirUnitCarryOver( )
     {
         PrerequisiteScheduleConfig config = newConfig( ScheduleMode.DELAY );
@@ -324,6 +355,7 @@ public class ScheduleDateCalculatorTest extends LuteceTestCase
         assertEquals( LocalDateTime.of( 2026, 1, 11, 15, 30 ), ScheduleDateCalculator.computeExecutionDate( config, FIRST_TEST_DATE ) );
     }
 
+    @Test
     public void testDelayKeepsTheSecondsOfTheFirstTest( )
     {
         PrerequisiteScheduleConfig config = newConfig( ScheduleMode.DELAY );
@@ -332,6 +364,7 @@ public class ScheduleDateCalculatorTest extends LuteceTestCase
         assertEquals( LocalDateTime.of( 2026, 1, 10, 8, 1, 42 ), ScheduleDateCalculator.computeExecutionDate( config, LocalDateTime.of( 2026, 1, 10, 8, 0, 42 ) ) );
     }
 
+    @Test
     public void testDelayIgnoresTheExecutionTime( )
     {
         PrerequisiteScheduleConfig config = newConfig( ScheduleMode.DELAY );
@@ -341,6 +374,7 @@ public class ScheduleDateCalculatorTest extends LuteceTestCase
         assertEquals( LocalDateTime.of( 2026, 1, 11, 8, 0 ), ScheduleDateCalculator.computeExecutionDate( config, FIRST_TEST_DATE ) );
     }
 
+    @Test
     public void testNegativeDelayGivesNoDate( )
     {
         PrerequisiteScheduleConfig config = newConfig( ScheduleMode.DELAY );
@@ -356,6 +390,7 @@ public class ScheduleDateCalculatorTest extends LuteceTestCase
         assertNull( ScheduleDateCalculator.computeExecutionDate( config, FIRST_TEST_DATE ) );
     }
 
+    @Test
     public void testDelayAtTimeEarlierThanTheFirstTestStaysOnTheDelayedDay( )
     {
         PrerequisiteScheduleConfig config = newConfig( ScheduleMode.DELAY_AT_TIME );
@@ -365,6 +400,7 @@ public class ScheduleDateCalculatorTest extends LuteceTestCase
         assertEquals( LocalDateTime.of( 2026, 1, 11, 7, 0 ), ScheduleDateCalculator.computeExecutionDate( config, FIRST_TEST_DATE ) );
     }
 
+    @Test
     public void testDelayAtTimeEqualToTheFirstTestMovesToTheNextDay( )
     {
         PrerequisiteScheduleConfig config = newConfig( ScheduleMode.DELAY_AT_TIME );
@@ -373,6 +409,7 @@ public class ScheduleDateCalculatorTest extends LuteceTestCase
         assertEquals( LocalDateTime.of( 2026, 1, 11, 8, 0 ), ScheduleDateCalculator.computeExecutionDate( config, FIRST_TEST_DATE ) );
     }
 
+    @Test
     public void testDelayAtTimeAtMidnight( )
     {
         PrerequisiteScheduleConfig config = newConfig( ScheduleMode.DELAY_AT_TIME );
@@ -381,6 +418,7 @@ public class ScheduleDateCalculatorTest extends LuteceTestCase
         assertEquals( LocalDateTime.of( 2026, 1, 11, 0, 0 ), ScheduleDateCalculator.computeExecutionDate( config, FIRST_TEST_DATE ) );
     }
 
+    @Test
     public void testDelayAtTimeIgnoresHoursAndMinutes( )
     {
         PrerequisiteScheduleConfig config = newConfig( ScheduleMode.DELAY_AT_TIME );
@@ -392,6 +430,7 @@ public class ScheduleDateCalculatorTest extends LuteceTestCase
         assertEquals( LocalDateTime.of( 2026, 1, 11, 9, 30 ), ScheduleDateCalculator.computeExecutionDate( config, FIRST_TEST_DATE ) );
     }
 
+    @Test
     public void testDelayAtTimeCrossesTheEndOfTheMonth( )
     {
         PrerequisiteScheduleConfig config = newConfig( ScheduleMode.DELAY_AT_TIME );
@@ -401,6 +440,7 @@ public class ScheduleDateCalculatorTest extends LuteceTestCase
         assertEquals( LocalDateTime.of( 2026, 2, 1, 9, 0 ), ScheduleDateCalculator.computeExecutionDate( config, LocalDateTime.of( 2026, 1, 31, 8, 0 ) ) );
     }
 
+    @Test
     public void testDelayAtTimeNextDayCrossesTheEndOfTheYear( )
     {
         PrerequisiteScheduleConfig config = newConfig( ScheduleMode.DELAY_AT_TIME );
@@ -409,6 +449,7 @@ public class ScheduleDateCalculatorTest extends LuteceTestCase
         assertEquals( LocalDateTime.of( 2027, 1, 1, 7, 0 ), ScheduleDateCalculator.computeExecutionDate( config, LocalDateTime.of( 2026, 12, 31, 8, 0 ) ) );
     }
 
+    @Test
     public void testDelayAtTimeNeedsATimeAndAPositiveDelay( )
     {
         PrerequisiteScheduleConfig config = newConfig( ScheduleMode.DELAY_AT_TIME );
@@ -423,6 +464,7 @@ public class ScheduleDateCalculatorTest extends LuteceTestCase
         assertNull( ScheduleDateCalculator.computeExecutionDate( config, FIRST_TEST_DATE ) );
     }
 
+    @Test
     public void testTimeMustBeWrittenOnTwoDigits( )
     {
         PrerequisiteScheduleConfig config = newConfig( ScheduleMode.DELAY_AT_TIME );
@@ -433,6 +475,7 @@ public class ScheduleDateCalculatorTest extends LuteceTestCase
         assertEquals( LocalDateTime.of( 2026, 1, 10, 9, 30 ), ScheduleDateCalculator.computeExecutionDate( config, FIRST_TEST_DATE ) );
     }
 
+    @Test
     public void testFixedDateIgnoresTheFirstTestTheDelaysAndTheReferenceDate( )
     {
         PrerequisiteScheduleConfig config = newConfig( ScheduleMode.FIXED_DATE );
@@ -448,6 +491,7 @@ public class ScheduleDateCalculatorTest extends LuteceTestCase
         assertEquals( expected, ScheduleDateCalculator.computeExecutionDate( config, FIRST_TEST_DATE.plusYears( 1 ) ) );
     }
 
+    @Test
     public void testFixedDateOnTheLeapDay( )
     {
         PrerequisiteScheduleConfig config = newConfig( ScheduleMode.FIXED_DATE );
@@ -456,6 +500,7 @@ public class ScheduleDateCalculatorTest extends LuteceTestCase
         assertEquals( LocalDateTime.of( 2028, 2, 29, 0, 0 ), ScheduleDateCalculator.computeExecutionDate( config, FIRST_TEST_DATE ) );
     }
 
+    @Test
     public void testFixedDateThatDoesNotExistGivesNoDate( )
     {
         PrerequisiteScheduleConfig config = newConfig( ScheduleMode.FIXED_DATE );
@@ -465,6 +510,7 @@ public class ScheduleDateCalculatorTest extends LuteceTestCase
         assertNull( ScheduleDateCalculator.computeExecutionDate( config, FIRST_TEST_DATE ) );
     }
 
+    @Test
     public void testProviderDateAfterCrossesTheEndOfTheYear( )
     {
         PrerequisiteScheduleConfig config = newProviderDateConfig( ScheduleDirection.AFTER );
@@ -474,6 +520,7 @@ public class ScheduleDateCalculatorTest extends LuteceTestCase
                 ScheduleDateCalculator.computeExecutionDate( config, FIRST_TEST_DATE, LocalDateTime.of( 2026, 12, 30, 10, 0 ) ) );
     }
 
+    @Test
     public void testProviderDateBeforeReachesTheLeapDay( )
     {
         PrerequisiteScheduleConfig config = newProviderDateConfig( ScheduleDirection.BEFORE );
@@ -483,6 +530,7 @@ public class ScheduleDateCalculatorTest extends LuteceTestCase
                 ScheduleDateCalculator.computeExecutionDate( config, FIRST_TEST_DATE, LocalDateTime.of( 2028, 3, 1, 10, 0 ) ) );
     }
 
+    @Test
     public void testProviderDateAtMidnightWhenTheResourceGivesNoTime( )
     {
         PrerequisiteScheduleConfig config = newProviderDateConfig( ScheduleDirection.BEFORE );
@@ -492,6 +540,7 @@ public class ScheduleDateCalculatorTest extends LuteceTestCase
                 ScheduleDateCalculator.computeExecutionDate( config, FIRST_TEST_DATE, LocalDateTime.of( 2026, 3, 20, 0, 0 ) ) );
     }
 
+    @Test
     public void testProviderDateIgnoresHoursMinutesAndTheFirstTest( )
     {
         PrerequisiteScheduleConfig config = newProviderDateConfig( ScheduleDirection.BEFORE );
@@ -504,6 +553,7 @@ public class ScheduleDateCalculatorTest extends LuteceTestCase
         assertEquals( expected, ScheduleDateCalculator.computeExecutionDate( config, FIRST_TEST_DATE.plusMonths( 2 ), REFERENCE_DATE ) );
     }
 
+    @Test
     public void testProviderDateInThePastIsKept( )
     {
         PrerequisiteScheduleConfig config = newProviderDateConfig( ScheduleDirection.AFTER );
@@ -513,6 +563,7 @@ public class ScheduleDateCalculatorTest extends LuteceTestCase
                 ScheduleDateCalculator.computeExecutionDate( config, FIRST_TEST_DATE, LocalDateTime.of( 2020, 1, 1, 10, 0 ) ) );
     }
 
+    @Test
     public void testProviderDateNegativeDelayGivesNoDate( )
     {
         PrerequisiteScheduleConfig config = newProviderDateConfig( ScheduleDirection.BEFORE );
@@ -522,6 +573,7 @@ public class ScheduleDateCalculatorTest extends LuteceTestCase
         assertNull( ScheduleDateCalculator.computeExecutionDate( config, FIRST_TEST_DATE, REFERENCE_DATE ) );
     }
 
+    @Test
     public void testProviderDateAtTimeAfterTheReferenceDate( )
     {
         PrerequisiteScheduleConfig config = newProviderDateConfig( ScheduleDirection.AFTER );
@@ -533,6 +585,7 @@ public class ScheduleDateCalculatorTest extends LuteceTestCase
                 ScheduleDateCalculator.computeExecutionDate( config, FIRST_TEST_DATE, REFERENCE_DATE ) );
     }
 
+    @Test
     public void testProviderDateAtTimeBeforeCrossesTheStartOfTheMonth( )
     {
         PrerequisiteScheduleConfig config = newProviderDateConfig( ScheduleDirection.BEFORE );
@@ -544,6 +597,7 @@ public class ScheduleDateCalculatorTest extends LuteceTestCase
                 ScheduleDateCalculator.computeExecutionDate( config, FIRST_TEST_DATE, LocalDateTime.of( 2026, 3, 2, 14, 0 ) ) );
     }
 
+    @Test
     public void testProviderDateAtTimeWithoutDelayMayFallBeforeTheReferenceTime( )
     {
         PrerequisiteScheduleConfig config = newProviderDateConfig( ScheduleDirection.AFTER );
@@ -555,6 +609,7 @@ public class ScheduleDateCalculatorTest extends LuteceTestCase
                 ScheduleDateCalculator.computeExecutionDate( config, FIRST_TEST_DATE, REFERENCE_DATE ) );
     }
 
+    @Test
     public void testProviderDateAtTimeWithoutReferenceDateGivesNoDate( )
     {
         PrerequisiteScheduleConfig config = newProviderDateConfig( ScheduleDirection.BEFORE );
@@ -565,11 +620,13 @@ public class ScheduleDateCalculatorTest extends LuteceTestCase
         assertNull( ScheduleDateCalculator.computeExecutionDate( config, FIRST_TEST_DATE, null ) );
     }
 
+    @Test
     public void testNoConfigurationGivesNoDate( )
     {
         assertNull( ScheduleDateCalculator.computeExecutionDate( null, FIRST_TEST_DATE, REFERENCE_DATE ) );
     }
 
+    @Test
     public void testEveryImplementedModeProducesADateWhenComplete( )
     {
         for ( ScheduleMode mode : ScheduleMode.getImplementedModes( ) )

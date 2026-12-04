@@ -49,6 +49,30 @@ public interface IPrerequisiteScheduleResourceDAO
     void insert( PrerequisiteScheduleResource resource );
 
     /**
+     * Insert a planned execution, unless the resource already has one for the prerequisite. The workflow row of the
+     * resource is locked first, so that two concurrent evaluations cannot both plan the execution.
+     *
+     * @param resource
+     *            the planned execution
+     * @return true if the planned execution has been inserted, false if the resource already had one
+     */
+    boolean insertIfAbsent( PrerequisiteScheduleResource resource );
+
+    /**
+     * Mark a planned execution as triggered, unless it already is
+     *
+     * @param nIdPrerequisite
+     *            the id of the prerequisite
+     * @param nIdResource
+     *            the id of the resource
+     * @param strResourceType
+     *            the type of the resource
+     * @return true if this call has triggered the planned execution, false if it was already triggered or does not
+     *         exist
+     */
+    boolean markAsTriggered( int nIdPrerequisite, int nIdResource, String strResourceType );
+
+    /**
      * Update the planned execution date and the triggered flag of a planned execution
      *
      * @param resource
@@ -77,42 +101,25 @@ public interface IPrerequisiteScheduleResourceDAO
     void deleteByPrerequisite( int nIdPrerequisite );
 
     /**
-     * Delete every planned execution of a resource, whatever the prerequisite
+     * Delete every planned execution of a resource, whatever the prerequisite and the workflow
      *
      * @param nIdResource
      *            the id of the resource
      * @param strResourceType
      *            the type of the resource
-     * @param nIdWorkflow
-     *            the id of the workflow
      */
-    void deleteByResource( int nIdResource, String strResourceType, int nIdWorkflow );
+    void deleteByResource( int nIdResource, String strResourceType );
 
     /**
-     * Delete the planned executions of a resource that were planned while it was in another state
+     * Delete the planned executions of a resource that no longer match it : the resource has left the state the
+     * execution was planned in, or has left the workflow
      *
      * @param nIdResource
      *            the id of the resource
      * @param strResourceType
      *            the type of the resource
-     * @param nIdWorkflow
-     *            the id of the workflow
-     * @param nIdState
-     *            the id of the state the resource is in
      */
-    void deleteByResourceAndStateNot( int nIdResource, String strResourceType, int nIdWorkflow, int nIdState );
-
-    /**
-     * Delete every planned execution of a list of resources, whatever the prerequisite
-     *
-     * @param listIdResource
-     *            the ids of the resources
-     * @param strResourceType
-     *            the type of the resources
-     * @param nIdWorkflow
-     *            the id of the workflow
-     */
-    void deleteByResourceList( List<Integer> listIdResource, String strResourceType, int nIdWorkflow );
+    void deleteObsoleteByResource( int nIdResource, String strResourceType );
 
     /**
      * Delete the planned executions that no longer match the resource they belong to : the resource has left the state

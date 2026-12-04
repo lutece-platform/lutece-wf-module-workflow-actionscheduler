@@ -38,44 +38,52 @@ import java.time.LocalDateTime;
 import java.time.LocalTime;
 
 import fr.paris.lutece.test.LuteceTestCase;
+import org.junit.jupiter.api.Test;
 
 public class ScheduleMarkerParserTest extends LuteceTestCase
 {
     private static final String CONFIGURED_PATTERN = "dd/MM/yyyy";
 
+    @Test
     public void testTheConfiguredPatternIsUsedWhenItMatches( )
     {
         assertEquals( CONFIGURED_PATTERN, ScheduleMarkerParser.findDatePattern( "20/03/2026", CONFIGURED_PATTERN ) );
         assertEquals( LocalDate.of( 2026, 3, 20 ), ScheduleMarkerParser.parseDate( "20/03/2026", CONFIGURED_PATTERN ) );
     }
 
+    @Test
     public void testTheConfiguredPatternIsUsedEvenWhenAnotherNotationWouldMatch( )
     {
         assertEquals( "yyyy-MM-dd", ScheduleMarkerParser.findDatePattern( "2026-03-20", "yyyy-MM-dd" ) );
     }
 
+    @Test
     public void testATwoDigitYearFallsBackWhenTheConfiguredPatternExpectsFour( )
     {
         assertEquals( "dd/MM/yy", ScheduleMarkerParser.findDatePattern( "20/03/26", CONFIGURED_PATTERN ) );
         assertEquals( LocalDate.of( 2026, 3, 20 ), ScheduleMarkerParser.parseDate( "20/03/26", "dd/MM/yy" ) );
     }
 
+    @Test
     public void testAnIsoValueFallsBackWhenTheConfiguredPatternIsFrench( )
     {
         assertEquals( "yyyy-MM-dd", ScheduleMarkerParser.findDatePattern( "2026-03-20", CONFIGURED_PATTERN ) );
     }
 
+    @Test
     public void testAFrenchValueFallsBackWhenTheConfiguredPatternIsIso( )
     {
         assertEquals( "dd/MM/yyyy", ScheduleMarkerParser.findDatePattern( "20/03/2026", "yyyy-MM-dd" ) );
     }
 
+    @Test
     public void testAMalformedConfiguredPatternDoesNotPreventTheFallback( )
     {
         assertEquals( "dd/MM/yyyy", ScheduleMarkerParser.findDatePattern( "20/03/2026", "not a pattern" ) );
         assertNull( ScheduleMarkerParser.parseDate( "20/03/2026", "not a pattern" ) );
     }
 
+    @Test
     public void testAValueNoNotationReadsGivesNoPattern( )
     {
         assertNull( ScheduleMarkerParser.findDatePattern( "next tuesday", CONFIGURED_PATTERN ) );
@@ -83,33 +91,39 @@ public class ScheduleMarkerParserTest extends LuteceTestCase
         assertNull( ScheduleMarkerParser.findDatePattern( null, CONFIGURED_PATTERN ) );
     }
 
+    @Test
     public void testAValueIsStillReadWithoutAnyConfiguredPattern( )
     {
         assertEquals( "dd/MM/yyyy", ScheduleMarkerParser.findDatePattern( "20/03/2026", null ) );
         assertEquals( "dd/MM/yyyy", ScheduleMarkerParser.findDatePattern( "20/03/2026", "  " ) );
     }
 
+    @Test
     public void testTheConfiguredPatternIsTrimmed( )
     {
         assertEquals( CONFIGURED_PATTERN, ScheduleMarkerParser.findDatePattern( "20/03/2026", "  dd/MM/yyyy  " ) );
     }
 
+    @Test
     public void testSurroundingSpacesOfTheValueAreIgnored( )
     {
         assertEquals( LocalDate.of( 2026, 3, 20 ), ScheduleMarkerParser.parseDate( "  20/03/2026  ", CONFIGURED_PATTERN ) );
     }
 
+    @Test
     public void testAMarkerCarryingADateAndATime( )
     {
         assertEquals( "dd/MM/yyyy HH:mm", ScheduleMarkerParser.findDateTimePattern( "20/03/2026 14:30", CONFIGURED_PATTERN ) );
         assertEquals( LocalDateTime.of( 2026, 3, 20, 14, 30 ), ScheduleMarkerParser.parseDateTime( "20/03/2026 14:30", "dd/MM/yyyy HH:mm" ) );
     }
 
+    @Test
     public void testTheConfiguredPatternMayItselfCarryATime( )
     {
         assertEquals( "dd/MM/yyyy HH'h'mm", ScheduleMarkerParser.findDateTimePattern( "20/03/2026 14h30", "dd/MM/yyyy HH'h'mm" ) );
     }
 
+    @Test
     public void testTheUsualDateAndTimeNotations( )
     {
         assertEquals( LocalDateTime.of( 2026, 3, 20, 14, 30 ),
@@ -120,6 +134,7 @@ public class ScheduleMarkerParserTest extends LuteceTestCase
                 ScheduleMarkerParser.parseDateTime( "20/03/2026 14:30:15", ScheduleMarkerParser.findDateTimePattern( "20/03/2026 14:30:15", CONFIGURED_PATTERN ) ) );
     }
 
+    @Test
     public void testADateWithoutATimeCarriesNoDateTime( )
     {
         assertNull( ScheduleMarkerParser.findDateTimePattern( "20/03/2026", CONFIGURED_PATTERN ) );
@@ -127,11 +142,13 @@ public class ScheduleMarkerParserTest extends LuteceTestCase
         assertNull( ScheduleMarkerParser.findDateTimePattern( null, CONFIGURED_PATTERN ) );
     }
 
+    @Test
     public void testADateAndTimeValueIsNotReadAsADateAlone( )
     {
         assertNull( ScheduleMarkerParser.findDatePattern( "20/03/2026 14:30", CONFIGURED_PATTERN ) );
     }
 
+    @Test
     public void testTimeNotations( )
     {
         assertEquals( LocalTime.of( 9, 30 ), ScheduleMarkerParser.parseTime( "09:30" ) );
@@ -142,6 +159,7 @@ public class ScheduleMarkerParserTest extends LuteceTestCase
         assertEquals( LocalTime.of( 14, 45 ), ScheduleMarkerParser.parseTime( " 14:45 " ) );
     }
 
+    @Test
     public void testUnreadableTimeGivesNoTime( )
     {
         assertNull( ScheduleMarkerParser.parseTime( "morning" ) );

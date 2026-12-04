@@ -41,6 +41,7 @@ import java.util.List;
 
 import fr.paris.lutece.plugins.workflow.modules.actionscheduler.business.PrerequisiteScheduleResource;
 import fr.paris.lutece.test.LuteceTestCase;
+import org.junit.jupiter.api.Test;
 
 public class ScheduleArbitrationTest extends LuteceTestCase
 {
@@ -48,17 +49,20 @@ public class ScheduleArbitrationTest extends LuteceTestCase
     private static final LocalDateTime TWO_HOURS_BEFORE = APPOINTMENT.minusHours( 2 );
     private static final LocalDateTime ONE_HOUR_BEFORE = APPOINTMENT.minusHours( 1 );
 
+    @Test
     public void testADateBehindIsNotPlanned( )
     {
         assertTrue( ScheduleArbitration.isBehind( TWO_HOURS_BEFORE, TWO_HOURS_BEFORE.plusMinutes( 1 ) ) );
         assertFalse( ScheduleArbitration.isBehind( TWO_HOURS_BEFORE, TWO_HOURS_BEFORE.minusMinutes( 1 ) ) );
     }
 
+    @Test
     public void testADateDueRightNowIsStillPlanned( )
     {
         assertFalse( ScheduleArbitration.isBehind( TWO_HOURS_BEFORE, TWO_HOURS_BEFORE ) );
     }
 
+    @Test
     public void testTheSecondReminderWaitsForTheFirst( )
     {
         List<PrerequisiteScheduleResource> listPlanned = Arrays.asList( newSchedule( 1, TWO_HOURS_BEFORE ) );
@@ -67,6 +71,7 @@ public class ScheduleArbitrationTest extends LuteceTestCase
         assertTrue( ScheduleArbitration.getSupersededSchedules( ONE_HOUR_BEFORE, listPlanned ).isEmpty( ) );
     }
 
+    @Test
     public void testAnEarlierReminderSupersedesALaterOne( )
     {
         List<PrerequisiteScheduleResource> listPlanned = Arrays.asList( newSchedule( 2, ONE_HOUR_BEFORE ) );
@@ -77,6 +82,7 @@ public class ScheduleArbitrationTest extends LuteceTestCase
         assertFalse( ScheduleArbitration.isCoveredByAnEarlierSchedule( TWO_HOURS_BEFORE, listPlanned ) );
     }
 
+    @Test
     public void testNothingPlannedYetLetsTheExecutionThrough( )
     {
         assertFalse( ScheduleArbitration.isCoveredByAnEarlierSchedule( TWO_HOURS_BEFORE, new ArrayList<>( ) ) );
@@ -84,6 +90,7 @@ public class ScheduleArbitrationTest extends LuteceTestCase
         assertTrue( ScheduleArbitration.getSupersededSchedules( TWO_HOURS_BEFORE, null ).isEmpty( ) );
     }
 
+    @Test
     public void testTheSameDateIsConsideredCovered( )
     {
         List<PrerequisiteScheduleResource> listPlanned = Arrays.asList( newSchedule( 1, TWO_HOURS_BEFORE ) );
@@ -92,6 +99,7 @@ public class ScheduleArbitrationTest extends LuteceTestCase
         assertTrue( ScheduleArbitration.getSupersededSchedules( TWO_HOURS_BEFORE, listPlanned ).isEmpty( ) );
     }
 
+    @Test
     public void testATriggeredExecutionTakesNoPartInTheArbitration( )
     {
         PrerequisiteScheduleResource triggered = newSchedule( 1, TWO_HOURS_BEFORE );
@@ -107,6 +115,7 @@ public class ScheduleArbitrationTest extends LuteceTestCase
     /**
      * The scenario of two reminders before an appointment, pass by pass.
      */
+    @Test
     public void testTheTwoRemindersScenario( )
     {
         List<PrerequisiteScheduleResource> listPlanned = new ArrayList<>( );

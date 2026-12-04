@@ -3,7 +3,7 @@
     <parent>
         <groupId>fr.paris.lutece.tools</groupId>
         <artifactId>lutece-global-pom</artifactId>
-        <version>7.0.2</version>
+        <version>8.0.4</version>
     </parent>
     <groupId>fr.paris.lutece.plugins</groupId>
     <artifactId>module-workflow-actionscheduler</artifactId>
@@ -20,7 +20,6 @@
 
     <properties>
         <componentName>module-workflow-actionscheduler</componentName>
-        <jiraProjectName>WORKFLOW</jiraProjectName>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
     </properties>
 
@@ -45,18 +44,28 @@
     </repositories>
 
     <dependencies>
-        <!-- 6.0.10 brings the resource listeners, the prerequisite configuration listeners and the date a resource
-             entered its state, which this module relies on -->
+        <dependency>
+            <groupId>fr.paris.lutece</groupId>
+            <artifactId>lutece-core</artifactId>
+            <version>[8.1.0-beta-01,)</version>
+            <type>lutece-core</type>
+        </dependency>
         <dependency>
             <groupId>fr.paris.lutece.plugins</groupId>
             <artifactId>plugin-workflow</artifactId>
-            <version>[6.0.10-SNAPSHOT,6.9.9)</version>
+            <version>[7.1.0-beta-01,)</version>
             <type>lutece-plugin</type>
         </dependency>
         <dependency>
             <groupId>fr.paris.lutece.plugins</groupId>
-            <artifactId>library-workflow-core</artifactId>
-            <version>[3.0.8-SNAPSHOT,3.9.9)</version>
+            <artifactId>library-lutece-unit-testing</artifactId>
+            <type>jar</type>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.glassfish.jaxb</groupId>
+            <artifactId>jaxb-runtime</artifactId>
+            <scope>test</scope>
         </dependency>
     </dependencies>
 

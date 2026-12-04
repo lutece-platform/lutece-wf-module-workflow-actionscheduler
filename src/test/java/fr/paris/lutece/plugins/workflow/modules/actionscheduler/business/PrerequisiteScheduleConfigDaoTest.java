@@ -34,6 +34,8 @@
 package fr.paris.lutece.plugins.workflow.modules.actionscheduler.business;
 
 import fr.paris.lutece.test.LuteceTestCase;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Test;
 
 public class PrerequisiteScheduleConfigDaoTest extends LuteceTestCase
 {
@@ -46,6 +48,7 @@ public class PrerequisiteScheduleConfigDaoTest extends LuteceTestCase
 
     private PrerequisiteScheduleConfigDAO _dao = new PrerequisiteScheduleConfigDAO( );
 
+    @AfterEach
     @Override
     protected void tearDown( ) throws Exception
     {
@@ -53,6 +56,7 @@ public class PrerequisiteScheduleConfigDaoTest extends LuteceTestCase
         super.tearDown( );
     }
 
+    @Test
     public void testCRUDOfAProviderDateConfig( )
     {
         _dao.createConfig( newProviderDateConfig( true ) );
@@ -83,6 +87,7 @@ public class PrerequisiteScheduleConfigDaoTest extends LuteceTestCase
         assertNull( _dao.findByPrimaryKey( ID_PREREQUISITE ) );
     }
 
+    @Test
     public void testRefreshOnEvaluationDefaultsToFalse( )
     {
         _dao.createConfig( newProviderDateConfig( false ) );

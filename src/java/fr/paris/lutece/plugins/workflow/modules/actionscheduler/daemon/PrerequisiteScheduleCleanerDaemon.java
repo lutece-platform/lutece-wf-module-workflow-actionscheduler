@@ -33,21 +33,23 @@
  */
 package fr.paris.lutece.plugins.workflow.modules.actionscheduler.daemon;
 
+import fr.paris.lutece.plugins.workflow.modules.actionscheduler.service.PrerequisiteRetryResourceService;
 import fr.paris.lutece.plugins.workflow.modules.actionscheduler.service.PrerequisiteScheduleResourceService;
 import fr.paris.lutece.portal.service.daemon.Daemon;
-import fr.paris.lutece.portal.service.spring.SpringContextService;
+import jakarta.enterprise.inject.spi.CDI;
 
 /**
  * Removes the planned executions of the schedule prerequisite that have become obsolete : the resource has left the
  * state the execution was planned in, or the workflow.
  *
- * The listener of the resources drops them as soon as an action is performed, but a state can also be changed without
+ * The observers of the resource events drop them as soon as an action is performed, but a state can also be changed without
  * performing an action, by a task or another plugin updating the resource directly. Left behind, a triggered execution
  * would keep blocking its action if the resource came back to the state.
  */
 public class PrerequisiteScheduleCleanerDaemon extends Daemon
 {
-    private PrerequisiteScheduleResourceService _scheduleResourceService = SpringContextService.getBean( PrerequisiteScheduleResourceService.BEAN_NAME );
+    private final PrerequisiteScheduleResourceService _scheduleResourceService = CDI.current( ).select( PrerequisiteScheduleResourceService.class ).get( );
+    private final PrerequisiteRetryResourceService _retryResourceService = CDI.current( ).select( PrerequisiteRetryResourceService.class ).get( );
 
     /**
      * {@inheritDoc}
@@ -56,6 +58,7 @@ public class PrerequisiteScheduleCleanerDaemon extends Daemon
     public void run( )
     {
         _scheduleResourceService.removeObsoleteSchedules( );
-        setLastRunLogs( "Obsolete planned executions of the schedule prerequisite removed" );
+        _retryResourceService.removeObsoleteEntries( );
+        setLastRunLogs( "Obsolete planned executions of the schedule prerequisite and obsolete entries of the retry prerequisite removed" );
     }
 }

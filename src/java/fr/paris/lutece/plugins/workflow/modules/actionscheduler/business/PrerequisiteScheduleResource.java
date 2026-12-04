@@ -53,11 +53,10 @@ public class PrerequisiteScheduleResource implements Serializable
     private boolean _bTriggered;
 
     /**
-     * Default constructor
+     * Default constructor, needed by the DAO
      */
     public PrerequisiteScheduleResource( )
     {
-        // Default constructor, needed by the DAO
     }
 
     /**

@@ -38,31 +38,30 @@ import java.util.ArrayList;
 import java.util.List;
 
 import fr.paris.lutece.plugins.workflow.utils.WorkflowUtils;
+import fr.paris.lutece.portal.service.util.AppException;
 import fr.paris.lutece.util.sql.DAOUtil;
+import fr.paris.lutece.util.sql.TransactionManager;
+import jakarta.enterprise.context.ApplicationScoped;
 
 /**
  * DAO of the planned executions of the schedule prerequisite
  */
+@ApplicationScoped
 public class PrerequisiteScheduleResourceDAO implements IPrerequisiteScheduleResourceDAO
 {
-    /**
-     * The name of the bean of this DAO
-     */
-    public static final String BEAN_NAME = "workflow-actionscheduler.prerequisiteScheduleResourceDAO";
-
     private static final String SQL_QUERY_SELECT_ALL = "SELECT id_prerequisite, id_resource, resource_type, id_workflow, id_state, first_test_date, scheduled_date, triggered FROM workflow_prerequisite_schedule_resource ";
     private static final String SQL_QUERY_INSERT = "INSERT INTO workflow_prerequisite_schedule_resource ( id_prerequisite, id_resource, resource_type, id_workflow, id_state, first_test_date, scheduled_date, triggered ) VALUES ( ?,?,?,?,?,?,?,? )";
     private static final String SQL_QUERY_UPDATE = "UPDATE workflow_prerequisite_schedule_resource SET scheduled_date = ?, triggered = ? WHERE id_prerequisite = ? AND id_resource = ? AND resource_type = ?";
     private static final String SQL_QUERY_DELETE = "DELETE FROM workflow_prerequisite_schedule_resource WHERE id_prerequisite = ? AND id_resource = ? AND resource_type = ?";
+    private static final String SQL_QUERY_MARK_AS_TRIGGERED = "UPDATE workflow_prerequisite_schedule_resource SET triggered = 1 WHERE id_prerequisite = ? AND id_resource = ? AND resource_type = ? AND triggered = 0";
+    private static final String SQL_QUERY_LOCK_RESOURCE = "SELECT id_resource FROM workflow_resource_workflow WHERE id_resource = ? AND resource_type = ? AND id_workflow = ? FOR UPDATE";
     private static final String SQL_QUERY_DELETE_BY_PREREQUISITE = "DELETE FROM workflow_prerequisite_schedule_resource WHERE id_prerequisite = ?";
-    private static final String SQL_QUERY_DELETE_BY_RESOURCE = "DELETE FROM workflow_prerequisite_schedule_resource WHERE id_workflow = ? AND resource_type = ? AND id_resource = ?";
-    private static final String SQL_QUERY_DELETE_BY_RESOURCE_AND_STATE_NOT = SQL_QUERY_DELETE_BY_RESOURCE + " AND id_state <> ?";
-    private static final String SQL_QUERY_DELETE_BY_RESOURCE_LIST = "DELETE FROM workflow_prerequisite_schedule_resource WHERE id_workflow = ? AND resource_type = ? AND id_resource IN (? ";
-    private static final String SQL_QUERY_DELETE_OBSOLETE = "DELETE FROM workflow_prerequisite_schedule_resource WHERE NOT EXISTS ( SELECT 1 FROM workflow_resource_workflow rw"
+    private static final String SQL_QUERY_DELETE_BY_RESOURCE = "DELETE FROM workflow_prerequisite_schedule_resource WHERE resource_type = ? AND id_resource = ?";
+    private static final String SQL_WHERE_OBSOLETE = " NOT EXISTS ( SELECT 1 FROM workflow_resource_workflow rw"
             + " WHERE rw.id_resource = workflow_prerequisite_schedule_resource.id_resource AND rw.resource_type = workflow_prerequisite_schedule_resource.resource_type"
             + " AND rw.id_workflow = workflow_prerequisite_schedule_resource.id_workflow AND rw.id_state = workflow_prerequisite_schedule_resource.id_state )";
-    private static final String SQL_ADDITIONAL_PARAMETER = ",?";
-    private static final String SQL_CLOSE_PARENTHESIS = " ) ";
+    private static final String SQL_QUERY_DELETE_OBSOLETE = "DELETE FROM workflow_prerequisite_schedule_resource WHERE" + SQL_WHERE_OBSOLETE;
+    private static final String SQL_QUERY_DELETE_OBSOLETE_BY_RESOURCE = SQL_QUERY_DELETE_BY_RESOURCE + " AND" + SQL_WHERE_OBSOLETE;
     private static final String SQL_QUERY_SELECT_BY_PRIMARY_KEY = SQL_QUERY_SELECT_ALL
             + " WHERE id_prerequisite = ? AND id_resource = ? AND resource_type = ?";
     private static final String SQL_QUERY_SELECT_BY_PREREQUISITE = SQL_QUERY_SELECT_ALL + " WHERE id_prerequisite = ?";
@@ -87,6 +86,54 @@ public class PrerequisiteScheduleResourceDAO implements IPrerequisiteScheduleRes
             daoUtil.setTimestamp( nIndex++, resource.getScheduleDate( ) );
             daoUtil.setBoolean( nIndex, resource.isTriggered( ) );
             daoUtil.executeUpdate( );
+        }
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public boolean insertIfAbsent( PrerequisiteScheduleResource resource )
+    {
+        TransactionManager.beginTransaction( WorkflowUtils.getPlugin( ) );
+
+        try
+        {
+            lockResource( resource.getIdResource( ), resource.getResourceType( ), resource.getIdWorkflow( ) );
+
+            boolean bCreated = findByPrimaryKey( resource.getIdPrerequisite( ), resource.getIdResource( ), resource.getResourceType( ) ) == null;
+
+            if ( bCreated )
+            {
+                insert( resource );
+            }
+
+            TransactionManager.commitTransaction( WorkflowUtils.getPlugin( ) );
+
+            return bCreated;
+        }
+        catch( RuntimeException e )
+        {
+            TransactionManager.rollBack( WorkflowUtils.getPlugin( ) );
+
+            throw new AppException( "Unable to create the planned execution of the resource " + resource.getIdResource( ) + " of type " + resource.getResourceType( ), e );
+        }
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public boolean markAsTriggered( int nIdPrerequisite, int nIdResource, String strResourceType )
+    {
+        try ( DAOUtil daoUtil = new DAOUtil( SQL_QUERY_MARK_AS_TRIGGERED, WorkflowUtils.getPlugin( ) ) )
+        {
+            daoUtil.setInt( 1, nIdPrerequisite );
+            daoUtil.setInt( 2, nIdResource );
+            daoUtil.setString( 3, strResourceType );
+            daoUtil.executeUpdate( );
+
+            return daoUtil.getReturnedRowCount( ) > 0;
         }
     }
 
@@ -140,13 +187,12 @@ public class PrerequisiteScheduleResourceDAO implements IPrerequisiteScheduleRes
      * {@inheritDoc}
      */
     @Override
-    public void deleteByResource( int nIdResource, String strResourceType, int nIdWorkflow )
+    public void deleteByResource( int nIdResource, String strResourceType )
     {
         try ( DAOUtil daoUtil = new DAOUtil( SQL_QUERY_DELETE_BY_RESOURCE, WorkflowUtils.getPlugin( ) ) )
         {
-            daoUtil.setInt( 1, nIdWorkflow );
-            daoUtil.setString( 2, strResourceType );
-            daoUtil.setInt( 3, nIdResource );
+            daoUtil.setString( 1, strResourceType );
+            daoUtil.setInt( 2, nIdResource );
             daoUtil.executeUpdate( );
         }
     }
@@ -155,50 +201,12 @@ public class PrerequisiteScheduleResourceDAO implements IPrerequisiteScheduleRes
      * {@inheritDoc}
      */
     @Override
-    public void deleteByResourceAndStateNot( int nIdResource, String strResourceType, int nIdWorkflow, int nIdState )
+    public void deleteObsoleteByResource( int nIdResource, String strResourceType )
     {
-        try ( DAOUtil daoUtil = new DAOUtil( SQL_QUERY_DELETE_BY_RESOURCE_AND_STATE_NOT, WorkflowUtils.getPlugin( ) ) )
+        try ( DAOUtil daoUtil = new DAOUtil( SQL_QUERY_DELETE_OBSOLETE_BY_RESOURCE, WorkflowUtils.getPlugin( ) ) )
         {
-            daoUtil.setInt( 1, nIdWorkflow );
-            daoUtil.setString( 2, strResourceType );
-            daoUtil.setInt( 3, nIdResource );
-            daoUtil.setInt( 4, nIdState );
-            daoUtil.executeUpdate( );
-        }
-    }
-
-    /**
-     * {@inheritDoc}
-     */
-    @Override
-    public void deleteByResourceList( List<Integer> listIdResource, String strResourceType, int nIdWorkflow )
-    {
-        int nListSize = listIdResource == null ? 0 : listIdResource.size( );
-
-        if ( nListSize == 0 )
-        {
-            return;
-        }
-
-        StringBuilder sbSQL = new StringBuilder( SQL_QUERY_DELETE_BY_RESOURCE_LIST );
-
-        for ( int i = 1; i < nListSize; i++ )
-        {
-            sbSQL.append( SQL_ADDITIONAL_PARAMETER );
-        }
-
-        sbSQL.append( SQL_CLOSE_PARENTHESIS );
-
-        try ( DAOUtil daoUtil = new DAOUtil( sbSQL.toString( ), WorkflowUtils.getPlugin( ) ) )
-        {
-            daoUtil.setInt( 1, nIdWorkflow );
-            daoUtil.setString( 2, strResourceType );
-
-            for ( int i = 0; i < nListSize; i++ )
-            {
-                daoUtil.setInt( i + 3, listIdResource.get( i ) );
-            }
-
+            daoUtil.setString( 1, strResourceType );
+            daoUtil.setInt( 2, nIdResource );
             daoUtil.executeUpdate( );
         }
     }
@@ -307,5 +315,28 @@ public class PrerequisiteScheduleResourceDAO implements IPrerequisiteScheduleRes
         resource.setTriggered( daoUtil.getBoolean( nIndex ) );
 
         return resource;
+    }
+
+    /**
+     * Lock the workflow row of a resource until the end of the current transaction, so that two concurrent evaluations
+     * of a prerequisite cannot both create the planned execution of the resource
+     *
+     * @param nIdResource
+     *            the id of the resource
+     * @param strResourceType
+     *            the type of the resource
+     * @param nIdWorkflow
+     *            the id of the workflow
+     */
+    private void lockResource( int nIdResource, String strResourceType, int nIdWorkflow )
+    {
+        try ( DAOUtil daoUtil = new DAOUtil( SQL_QUERY_LOCK_RESOURCE, WorkflowUtils.getPlugin( ) ) )
+        {
+            daoUtil.setInt( 1, nIdResource );
+            daoUtil.setString( 2, strResourceType );
+            daoUtil.setInt( 3, nIdWorkflow );
+            daoUtil.executeQuery( );
+            daoUtil.next( );
+        }
     }
 }

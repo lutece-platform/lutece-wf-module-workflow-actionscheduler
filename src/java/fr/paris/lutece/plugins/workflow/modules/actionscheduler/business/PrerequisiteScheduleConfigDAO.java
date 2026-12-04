@@ -37,17 +37,14 @@ import fr.paris.lutece.plugins.workflowcore.business.prerequisite.IPrerequisiteC
 import fr.paris.lutece.plugins.workflowcore.business.prerequisite.IPrerequisiteConfigDAO;
 import fr.paris.lutece.plugins.workflow.utils.WorkflowUtils;
 import fr.paris.lutece.util.sql.DAOUtil;
+import jakarta.enterprise.context.ApplicationScoped;
 
 /**
  * DAO of the configuration of the schedule prerequisite
  */
+@ApplicationScoped
 public class PrerequisiteScheduleConfigDAO implements IPrerequisiteConfigDAO
 {
-    /**
-     * The name of the bean of this DAO
-     */
-    public static final String BEAN_NAME = "workflow-actionscheduler.prerequisiteScheduleConfigDAO";
-
     private static final String SQL_QUERY_INSERT = "INSERT INTO workflow_prerequisite_schedule_cf ( id_prerequisite, schedule_mode, delay_days, delay_hours, delay_minutes, execution_time, fixed_date, cycle_days, provider, date_marker, time_marker, date_pattern, time_pattern, direction, refresh_on_evaluation ) VALUES ( ?,?,?,?,?,?,?,?,?,?,?,?,?,?,? )";
     private static final String SQL_QUERY_UPDATE = "UPDATE workflow_prerequisite_schedule_cf SET schedule_mode = ?, delay_days = ?, delay_hours = ?, delay_minutes = ?, execution_time = ?, fixed_date = ?, cycle_days = ?, provider = ?, date_marker = ?, time_marker = ?, date_pattern = ?, time_pattern = ?, direction = ?, refresh_on_evaluation = ? WHERE id_prerequisite = ?";
     private static final String SQL_QUERY_DELETE = "DELETE FROM workflow_prerequisite_schedule_cf WHERE id_prerequisite = ?";

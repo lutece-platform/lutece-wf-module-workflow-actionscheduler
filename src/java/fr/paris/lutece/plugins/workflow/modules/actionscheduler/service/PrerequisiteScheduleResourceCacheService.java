@@ -35,15 +35,20 @@ package fr.paris.lutece.plugins.workflow.modules.actionscheduler.service;
 
 import fr.paris.lutece.plugins.workflow.modules.actionscheduler.business.PrerequisiteScheduleResource;
 import fr.paris.lutece.portal.service.cache.AbstractCacheableService;
+import jakarta.annotation.PostConstruct;
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.inject.Named;
 
 /**
  * Cache of the planned executions of the schedule prerequisite. The prerequisite is evaluated for every resource of
  * the states before the action on each pass of the automatic action daemon : the cache spares a query per resource
  * and per pass.
  *
- * The cache is initialized by the init-method declared in the Spring context of the plugin.
+ * The cache is created when the bean is built, by {@link #init( )}.
  */
-public class PrerequisiteScheduleResourceCacheService extends AbstractCacheableService
+@ApplicationScoped
+@Named( PrerequisiteScheduleResourceCacheService.BEAN_NAME )
+public class PrerequisiteScheduleResourceCacheService extends AbstractCacheableService<String, PrerequisiteScheduleResource>
 {
     /**
      * The name of the bean of this service
@@ -52,6 +57,15 @@ public class PrerequisiteScheduleResourceCacheService extends AbstractCacheableS
 
     private static final String SERVICE_NAME = "PrerequisiteScheduleResourceCacheService";
     private static final String SEPARATOR = "_";
+
+    /**
+     * Create the cache
+     */
+    @PostConstruct
+    public void init( )
+    {
+        initCache( SERVICE_NAME, String.class, PrerequisiteScheduleResource.class );
+    }
 
     /**
      * {@inheritDoc}
@@ -75,7 +89,7 @@ public class PrerequisiteScheduleResourceCacheService extends AbstractCacheableS
      */
     public PrerequisiteScheduleResource get( int nIdPrerequisite, int nIdResource, String strResourceType )
     {
-        return (PrerequisiteScheduleResource) getFromCache( getCacheKey( nIdPrerequisite, nIdResource, strResourceType ) );
+        return get( getCacheKey( nIdPrerequisite, nIdResource, strResourceType ) );
     }
 
     /**
@@ -86,7 +100,7 @@ public class PrerequisiteScheduleResourceCacheService extends AbstractCacheableS
      */
     public void put( PrerequisiteScheduleResource resource )
     {
-        putInCache( getCacheKey( resource ), resource );
+        put( getCacheKey( resource ), resource );
     }
 
     /**
@@ -101,7 +115,7 @@ public class PrerequisiteScheduleResourceCacheService extends AbstractCacheableS
      */
     public void remove( int nIdPrerequisite, int nIdResource, String strResourceType )
     {
-        removeKey( getCacheKey( nIdPrerequisite, nIdResource, strResourceType ) );
+        remove( getCacheKey( nIdPrerequisite, nIdResource, strResourceType ) );
     }
 
     /**
